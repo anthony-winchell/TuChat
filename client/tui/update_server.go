@@ -41,6 +41,9 @@ func (m Model) dispatchServerMessage(msg serverMsg) (tea.Model, tea.Cmd) {
 	case "users":
 		m.chat.users = msg.Users
 
+	case "history":
+		m.handleHistory(msg)
+
 	case "rooms":
 		m.handleRoomSelection(msg)
 
@@ -92,7 +95,6 @@ func (m *Model) handleRoomSelection(msg serverMsg) {
 			break
 		}
 	}
-
 }
 
 func (m Model) handleJoinedRoom() (tea.Model, tea.Cmd) {
@@ -106,4 +108,24 @@ func (m *Model) handleServerName(msg serverMsg) {
 	m.serverName = msg.Message
 
 	m.refreshViewport()
+}
+
+func (m *Model) handleHistory(msg serverMsg) {
+	wasAtBottom := m.chat.viewport.AtBottom()
+
+	for _, h := range msg.History {
+		m.chat.entries = append(m.chat.entries, chatEntry{
+			kind:      "chat",
+			timestamp: h.Timestamp,
+			nickname:  h.Nickname,
+			text:      h.Message,
+			self:      h.Nickname == m.chat.selfNickname,
+		})
+	}
+
+	m.refreshViewport()
+
+	if wasAtBottom {
+		m.chat.viewport.GotoBottom()
+	}
 }

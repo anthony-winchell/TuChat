@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
 	"tuchat/protocol"
 )
 
@@ -126,7 +127,6 @@ func (s *Server) commandUsers(client *Client) bool {
 }
 
 func (s *Server) commandHelp(client *Client) bool {
-
 	message := "Commands:\n\n"
 
 	names := make([]string, 0, len(s.commands))
@@ -183,8 +183,22 @@ func (s *Server) commandHistory(client *Client, args []string) bool {
 		return false
 	}
 
+	history := make([]protocol.HistoryEntry, 0, len(entries))
 	for _, entry := range entries {
-		sendSystem(client, fmt.Sprintf("%s: %s", entry.Nickname, entry.Message))
+		history = append(history, protocol.HistoryEntry{
+			Nickname:  entry.Nickname,
+			Message:   entry.Message,
+			Timestamp: entry.Timestamp,
+		})
+	}
+
+	if err := client.Send(protocol.Message{
+		Type:      "history",
+		RoomName:  room.Name(),
+		History:   history,
+		Timestamp: time.Now(),
+	}); err != nil {
+		log.Println(err)
 	}
 
 	return false

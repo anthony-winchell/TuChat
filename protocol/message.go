@@ -1,3 +1,4 @@
+// Package protocol defines the protocol that the server and client use to communicate
 package protocol
 
 import "time"
@@ -24,6 +25,8 @@ type Message struct {
 	RoomTopic     string        `json:"room_topic,omitempty"`
 	RoomUserCount int           `json:"room_user_count,omitempty"`
 
+	History []HistoryEntry `json:"history,omitempty"`
+
 	Timestamp time.Time `json:"timestamp"`
 }
 
@@ -39,4 +42,10 @@ type UserSummary struct {
 	Nickname string `json:"nickname"`
 	Admin    bool   `json:"admin"`
 	Owner    bool   `json:"owner"`
+}
+
+type HistoryEntry struct {
+	Nickname  string    `json:"nickname"`
+	Message   string    `json:"message"`
+	Timestamp time.Time `json:"timestamp"`
 }
