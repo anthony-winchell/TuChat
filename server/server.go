@@ -54,6 +54,16 @@ func (s *Server) Shutdown() {
 		Message: "Server shutting down",
 	}, nil)
 
+	clients := s.clientsSnapshot()
+
+	for _, client := range clients {
+		client.stop()
+	}
+
+	for _, client := range clients {
+		<-client.writerDone
+	}
+
 	s.closeClients()
 
 	s.wg.Wait()
@@ -174,7 +184,7 @@ func (s *Server) handleConnection(conn net.Conn) {
 
 	client := newClient(conn)
 	client.startWriter(&s.wg)
-	defer client.stop()
+	defer client.close()
 	defer s.removeClient(client)
 
 	if err := s.registerClient(client); err != nil {

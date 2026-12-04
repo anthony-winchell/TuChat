@@ -6,6 +6,7 @@ import (
 	"net"
 	"sync"
 	"time"
+
 	"tuchat/protocol"
 )
 
@@ -18,9 +19,10 @@ type Client struct {
 	input   *bufio.Scanner
 	mu      sync.RWMutex
 
-	outbox   chan protocol.Message
-	done     chan struct{}
-	stopOnce sync.Once
+	outbox     chan protocol.Message
+	done       chan struct{}
+	writerDone chan struct{}
+	stopOnce   sync.Once
 
 	room *Room
 }

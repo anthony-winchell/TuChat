@@ -16,15 +16,17 @@ import (
 const (
 	outboxSize   = 64
 	writeTimeout = 10 * time.Second
+	flushTimeout = 2 * time.Second
 )
 
 func newClient(conn net.Conn) *Client {
 	c := &Client{
-		conn:    conn,
-		input:   bufio.NewScanner(conn),
-		encoder: json.NewEncoder(conn),
-		outbox:  make(chan protocol.Message, outboxSize),
-		done:    make(chan struct{}),
+		conn:       conn,
+		input:      bufio.NewScanner(conn),
+		encoder:    json.NewEncoder(conn),
+		outbox:     make(chan protocol.Message, outboxSize),
+		done:       make(chan struct{}),
+		writerDone: make(chan struct{}),
 	}
 
 	c.input.Buffer(make([]byte, 64*1024), maxMessageSize)
@@ -33,13 +35,16 @@ func newClient(conn net.Conn) *Client {
 
 func (c *Client) startWriter(wg *sync.WaitGroup) {
 	wg.Go(func() {
+		defer close(c.writerDone)
+		defer c.conn.Close()
+
 		for {
 			select {
 			case <-c.done:
+				c.flush()
 				return
 			case msg := <-c.outbox:
 				c.conn.SetWriteDeadline(time.Now().Add(writeTimeout))
-
 				if err := c.encoder.Encode(msg); err != nil {
 					c.stop()
 					return
@@ -49,11 +54,35 @@ func (c *Client) startWriter(wg *sync.WaitGroup) {
 	})
 }
 
+// flush writes whatever is still in the outbox, giving up after flushTimeout
+func (c *Client) flush() {
+	c.conn.SetWriteDeadline(time.Now().Add(flushTimeout))
+
+	for {
+		select {
+		case msg := <-c.outbox:
+			if err := c.encoder.Encode(msg); err != nil {
+				return
+			}
+		default:
+			return
+		}
+	}
+}
+
+// stop tells the writer to flush the outbox and close the connection.
+// It doesn't wait; use close for that
 func (c *Client) stop() {
 	c.stopOnce.Do(func() {
 		close(c.done)
-		c.conn.Close()
 	})
+}
+
+// close stops the client and waits until the writer has flushed the outbox
+// and closed the connection
+func (c *Client) close() {
+	c.stop()
+	<-c.writerDone
 }
 
 func (c *Client) Send(msg protocol.Message) error {
