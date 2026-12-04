@@ -121,8 +121,10 @@ func TestRoomKickUser(t *testing.T) {
 		t.Fatal("expected client to be kicked from room")
 	}
 
-	if client.Room() != nil {
-		t.Fatal("expected kicked client's room to be nil")
+	// KickUser doesn't clear the client's room: the caller moves them to
+	// #general, and clearing it first left a moment with no room (bug 5).
+	if client.Room() != room {
+		t.Fatal("expected KickUser to leave moving the client to the caller")
 	}
 }
 

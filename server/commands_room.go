@@ -5,14 +5,17 @@ import (
 	"log"
 	"sort"
 	"time"
+
 	"tuchat/protocol"
 )
 
 var ErrIncorrectPassword = errors.New("incorrect password")
 
 func (s *Server) commandRoom(client *Client) bool {
-
-	room := client.Room()
+	room, ok := requireRoom(client)
+	if !ok {
+		return false
+	}
 
 	if err := client.Send(protocol.Message{
 		Type:          "roominfo",
@@ -74,14 +77,18 @@ func (s *Server) commandJoinRoom(client *Client, roomName string, password strin
 }
 
 func (s *Server) commandLeaveRoom(client *Client) bool {
-	s.LeaveRoom(client)
+	if err := s.LeaveRoom(client); err != nil {
+		sendError(client, err.Error())
+	}
 
 	return false
 }
 
 func (s *Server) commandRenameRoom(name string, client *Client) bool {
-
-	room := client.Room()
+	room, ok := requireRoom(client)
+	if !ok {
+		return false
+	}
 
 	if err := room.RequireOwner(client); err != nil {
 		sendError(client, err.Error())
@@ -110,8 +117,10 @@ func (s *Server) commandRenameRoom(name string, client *Client) bool {
 }
 
 func (s *Server) commandDeleteRoom(client *Client) bool {
-
-	room := client.Room()
+	room, ok := requireRoom(client)
+	if !ok {
+		return false
+	}
 
 	if err := room.RequireOwner(client); err != nil {
 		sendError(client, err.Error())
@@ -131,7 +140,10 @@ func (s *Server) commandDeleteRoom(client *Client) bool {
 }
 
 func (s *Server) commandTopic(client *Client) bool {
-	room := client.Room()
+	room, ok := requireRoom(client)
+	if !ok {
+		return false
+	}
 
 	room.broadcastRoomInfo()
 
@@ -157,7 +169,10 @@ func (s *Server) commandTopic(client *Client) bool {
 }
 
 func (s *Server) commandSetTopic(client *Client, topic string) bool {
-	room := client.Room()
+	room, ok := requireRoom(client)
+	if !ok {
+		return false
+	}
 
 	if err := room.RequireAdmin(client); err != nil {
 		sendError(client, err.Error())
@@ -181,7 +196,6 @@ func (s *Server) commandSetTopic(client *Client, topic string) bool {
 }
 
 func (s *Server) commandAddAdmin(client *Client, targetUsername string) bool {
-
 	target := s.findClient(targetUsername)
 
 	if target == nil {
@@ -189,7 +203,10 @@ func (s *Server) commandAddAdmin(client *Client, targetUsername string) bool {
 		return false
 	}
 
-	room := client.Room()
+	room, ok := requireRoom(client)
+	if !ok {
+		return false
+	}
 
 	if err := room.RequireOwner(client); err != nil {
 		sendError(client, err.Error())
@@ -213,14 +230,16 @@ func (s *Server) commandAddAdmin(client *Client, targetUsername string) bool {
 }
 
 func (s *Server) commandRemoveAdmin(client *Client, targetUsername string) bool {
-
 	target := s.findClient(targetUsername)
 	if target == nil {
 		sendError(client, "User not found: "+targetUsername)
 		return false
 	}
 
-	room := client.Room()
+	room, ok := requireRoom(client)
+	if !ok {
+		return false
+	}
 
 	if err := room.RequireOwner(client); err != nil {
 		sendError(client, err.Error())
@@ -244,7 +263,10 @@ func (s *Server) commandRemoveAdmin(client *Client, targetUsername string) bool 
 }
 
 func (s *Server) commandSetPassword(client *Client, password string) bool {
-	room := client.Room()
+	room, ok := requireRoom(client)
+	if !ok {
+		return false
+	}
 
 	if err := room.RequireOwner(client); err != nil {
 		sendError(client, err.Error())
@@ -269,8 +291,11 @@ func (s *Server) commandSetPassword(client *Client, password string) bool {
 }
 
 func (s *Server) commandKickUser(client *Client, targetNickname string) bool {
+	room, ok := requireRoom(client)
+	if !ok {
+		return false
+	}
 
-	room := client.Room()
 	target := room.FindByNickname(targetNickname)
 
 	if target == nil {

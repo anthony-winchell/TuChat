@@ -4,6 +4,7 @@ import (
 	"log"
 	"strings"
 	"time"
+
 	"tuchat/protocol"
 )
 
@@ -33,6 +34,18 @@ func (s *Server) executeCommand(client *Client, input string) bool {
 	}
 
 	return cmd.Handler(s, client, args)
+}
+
+// requireRoom returns the client's room, or sends an error if they aren't in one
+func requireRoom(client *Client) (*Room, bool) {
+	room := client.Room()
+
+	if room == nil {
+		sendError(client, "You are not in a room")
+		return nil, false
+	}
+
+	return room, true
 }
 
 func (s *Server) Commands() map[string]Command {
@@ -100,7 +113,6 @@ func (s *Server) InitializeCommands() {
 		"/join": {
 			Description: "Joins a room",
 			Handler: func(s *Server, c *Client, args []string) bool {
-
 				if !requireArgs(c, args, 1, "/join <room> [password]") {
 					return false
 				}
@@ -127,7 +139,6 @@ func (s *Server) InitializeCommands() {
 		"/kick": {
 			Description: "Kicks a user from the room (admin only)",
 			Handler: func(s *Server, c *Client, args []string) bool {
-
 				if !requireArgs(c, args, 1, "/kick <username>") {
 					return false
 				}
@@ -140,7 +151,6 @@ func (s *Server) InitializeCommands() {
 		"/settopic": {
 			Description: "Sets the room topic (admin only)",
 			Handler: func(s *Server, c *Client, args []string) bool {
-
 				if !requireArgs(c, args, 1, "/settopic <topic>") {
 					return false
 				}
@@ -153,7 +163,6 @@ func (s *Server) InitializeCommands() {
 		"/rename": {
 			Description: "Renames the room",
 			Handler: func(s *Server, c *Client, args []string) bool {
-
 				if !requireArgs(c, args, 1, "/rename <name>") {
 					return false
 				}

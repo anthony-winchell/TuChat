@@ -35,6 +35,8 @@ func (s *Server) JoinRoom(client *Client, roomName string, password string) erro
 
 	oldRoom := client.Room()
 
+	room.Add(client)
+
 	if oldRoom != nil {
 		oldRoom.Remove(client)
 
@@ -46,8 +48,6 @@ func (s *Server) JoinRoom(client *Client, roomName string, password string) erro
 		oldRoom.broadcastUserList()
 		s.broadcastRoomList()
 	}
-
-	room.Add(client)
 
 	if newRoom {
 		room.SetOwner(client.User().Username())
@@ -95,6 +95,10 @@ func (s *Server) JoinRoom(client *Client, roomName string, password string) erro
 
 func (s *Server) LeaveRoom(client *Client) error {
 	currentRoom := client.Room()
+
+	if currentRoom == nil {
+		return errors.New("you are not in a room")
+	}
 
 	if currentRoom.Name() == "general" {
 		return errors.New("general is the default room and cannot be left")
@@ -180,7 +184,9 @@ func (r *Room) Remove(client *Client) {
 	delete(r.clients, client.User().Username())
 
 	client.mu.Lock()
-	client.room = nil
+	if client.room == r {
+		client.room = nil
+	}
 	client.mu.Unlock()
 }
 
@@ -364,10 +370,6 @@ func (r *Room) KickUser(client *Client) error {
 
 	delete(r.clients, username)
 	delete(r.admins, username)
-
-	client.mu.Lock()
-	client.room = nil
-	client.mu.Unlock()
 
 	return nil
 }
@@ -576,8 +578,8 @@ func (s *Server) DeleteRoom(r *Room) error {
 			log.Println(err)
 		}
 
-		r.Remove(client)
 		general.Add(client)
+		r.Remove(client)
 	}
 
 	general.broadcastUserList()

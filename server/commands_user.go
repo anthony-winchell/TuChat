@@ -37,14 +37,6 @@ func (s *Server) commandNick(client *Client, args []string) bool {
 		log.Println("Failed to save config: " + err.Error())
 	}
 
-	room := client.Room()
-
-	room.Broadcast(protocol.Message{
-		Type:     "system",
-		Username: nickname,
-		Message:  oldNickname + " changed their nickname to " + nickname,
-	}, nil)
-
 	if err := client.Send(protocol.Message{
 		Type:     "nick_success",
 		Nickname: nickname,
@@ -52,7 +44,14 @@ func (s *Server) commandNick(client *Client, args []string) bool {
 		log.Println("Failed to send nick success:", err)
 	}
 
-	room.broadcastUserList()
+	if room := client.Room(); room != nil {
+		room.Broadcast(protocol.Message{
+			Type:     "system",
+			Username: nickname,
+			Message:  oldNickname + " changed their nickname to " + nickname,
+		}, nil)
+		room.broadcastUserList()
+	}
 
 	return false
 }
@@ -103,7 +102,10 @@ func (s *Server) commandPM(client *Client, args []string) bool {
 }
 
 func (s *Server) commandUsers(client *Client) bool {
-	room := client.Room()
+	room, ok := requireRoom(client)
+	if !ok {
+		return false
+	}
 	clients := room.Users()
 
 	summaries := make([]protocol.UserSummary, 0, len(clients))
@@ -167,7 +169,10 @@ func (s *Server) commandHistory(client *Client, args []string) bool {
 		}
 		count = parsed
 	}
-	room := client.Room()
+	room, ok := requireRoom(client)
+	if !ok {
+		return false
+	}
 
 	chatLog, err := s.getChatLog(room.Name())
 	if err != nil {
