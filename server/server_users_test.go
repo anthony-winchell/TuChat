@@ -287,6 +287,7 @@ func TestServerNicknameTaken(t *testing.T) {
 	anthony.User().SetNickname("Anthony")
 
 	server.clients["anthony"] = anthony
+	server.users["anthony"] = anthony.User()
 
 	err := server.nicknameTaken("Anthony", nil)
 
@@ -302,6 +303,7 @@ func TestServerNicknameTakenCaseInsensitive(t *testing.T) {
 	anthony.User().SetNickname("Anthony")
 
 	server.clients["anthony"] = anthony
+	server.users["anthony"] = anthony.User()
 
 	err := server.nicknameTaken("ANTHONY", nil)
 
@@ -317,6 +319,7 @@ func TestServerNicknameAvailable(t *testing.T) {
 	anthony.User().SetNickname("Anthony")
 
 	server.clients["anthony"] = anthony
+	server.users["anthony"] = anthony.User()
 
 	err := server.nicknameTaken("Bob", nil)
 
@@ -335,6 +338,7 @@ func TestServerNicknameTakenExcludesClient(t *testing.T) {
 	anthony.User().SetNickname("Anthony")
 
 	server.clients["anthony"] = anthony
+	server.users["anthony"] = anthony.User()
 
 	err := server.nicknameTaken("Anthony", anthony)
 
@@ -356,7 +360,9 @@ func TestServerNicknameTakenWithMultipleClients(t *testing.T) {
 	bob.User().SetNickname("Bob")
 
 	server.clients["anthony"] = anthony
+	server.users["anthony"] = anthony.User()
 	server.clients["bob"] = bob
+	server.users["bob"] = bob.User()
 
 	if err := server.nicknameTaken("Anthony", nil); err == nil {
 		t.Fatal("expected Anthony to be taken")

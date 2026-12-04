@@ -88,6 +88,10 @@ func (s *Server) RegisterUser(username string, password string) (*User, error) {
 		return nil, err
 	}
 
+	if err := s.nicknameTaken(username, nil); err != nil {
+		return nil, ErrUsernameTaken
+	}
+
 	user, err := NewUser(username, password)
 	if err != nil {
 		return nil, err
@@ -154,15 +158,20 @@ func ValidateNickname(nickname string) error {
 }
 
 func (s *Server) nicknameTaken(nickname string, except *Client) error {
+	var self *User
+	if except != nil {
+		self = except.User()
+	}
+
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 
-	for _, client := range s.clients {
-		if client == except {
+	for _, user := range s.users {
+		if user == self {
 			continue
 		}
 
-		if strings.EqualFold(client.User().Nickname(), nickname) {
+		if strings.EqualFold(user.Nickname(), nickname) {
 			return errors.New("nickname taken")
 		}
 	}
