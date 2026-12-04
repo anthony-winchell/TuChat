@@ -1,10 +1,12 @@
 package tui
 
 import (
+	"strings"
+
+	"tuchat/protocol"
+
 	"github.com/charmbracelet/bubbles/textinput"
 	tea "github.com/charmbracelet/bubbletea"
-	"strings"
-	"tuchat/protocol"
 )
 
 func (m Model) handleAuthKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
@@ -33,9 +35,9 @@ func (m Model) handleAuthMenuKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		}
 
 		if selected == "Login" {
-			m.auth.choice = "login"
+			m.auth.choice = protocol.TypeLogin
 		} else {
-			m.auth.choice = "register"
+			m.auth.choice = protocol.TypeRegister
 		}
 
 		m.auth.stage = stageUsername
@@ -83,7 +85,7 @@ func (m Model) submitAuthInput() (tea.Model, tea.Cmd) {
 	case stageServerPassword:
 		return m, sendCmd(m.connection.enc,
 			protocol.Message{
-				Type:     "server_password",
+				Type:     protocol.TypeServerPassword,
 				Password: value,
 			})
 
@@ -128,11 +130,11 @@ func (m Model) handleAuthSuccess(msg serverMsg) (tea.Model, tea.Cmd) {
 
 	return m, tea.Batch(
 		sendCmd(m.connection.enc, protocol.Message{
-			Type:    "command",
+			Type:    protocol.TypeCommand,
 			Message: "/users",
 		}),
 		sendCmd(m.connection.enc, protocol.Message{
-			Type:    "command",
+			Type:    protocol.TypeCommand,
 			Message: "/room",
 		}),
 		m.chat.input.Focus(),

@@ -3,6 +3,38 @@ package protocol
 
 import "time"
 
+// Message types. The comments say who sends each one.
+const (
+	// Client to server
+	TypeLogin          = "login"
+	TypeRegister       = "register"
+	TypeServerPassword = "server_password"
+	TypeCommand        = "command"
+
+	// Bi-directional
+	TypeChat = "chat"
+
+	// Server to client
+	TypeServerPasswordPrompt = "server_password_prompt"
+	TypeAuthPrompt           = "auth_prompt"
+	TypeAuthSuccess          = "auth_success"
+	TypeWelcome              = "welcome"
+	TypeServerName           = "server_name"
+	TypeSystem               = "system"
+	TypeError                = "error"
+	TypeAnnouncement         = "announcement"
+	TypePM                   = "pm"
+	TypeJoin                 = "join"
+	TypeLeave                = "leave"
+	TypeUsers                = "users"
+	TypeRooms                = "rooms"
+	TypeRoomInfo             = "room_info"
+	TypeRoomJoined           = "room_joined"
+	TypeJoinPasswordRequired = "join_password_required"
+	TypeNickSuccess          = "nick_success"
+	TypeHistory              = "history"
+)
+
 type Message struct {
 	Type string `json:"type"`
 

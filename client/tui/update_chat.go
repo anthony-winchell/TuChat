@@ -2,6 +2,7 @@ package tui
 
 import (
 	"strings"
+
 	"tuchat/protocol"
 
 	"github.com/charmbracelet/bubbles/key"
@@ -12,18 +13,18 @@ import (
 func (m *Model) handleChatMessage(msg serverMsg) {
 	switch msg.Type {
 
-	case "chat":
+	case protocol.TypeChat:
 		m.addChatEntry(chatEntry{
-			kind:      "chat",
+			kind:      protocol.TypeChat,
 			timestamp: msg.Timestamp,
 			nickname:  msg.Nickname,
 			text:      msg.Message,
 			self:      msg.Nickname == m.chat.selfNickname,
 		})
 
-	case "pm":
+	case protocol.TypePM:
 		m.addChatEntry(chatEntry{
-			kind:      "pm",
+			kind:      protocol.TypePM,
 			timestamp: msg.Timestamp,
 			nickname:  msg.Nickname,
 			target:    msg.Target,
@@ -31,37 +32,37 @@ func (m *Model) handleChatMessage(msg serverMsg) {
 			self:      msg.Nickname == m.chat.selfNickname,
 		})
 
-	case "system":
+	case protocol.TypeSystem:
 		m.addChatEntry(chatEntry{
-			kind:      "system",
+			kind:      protocol.TypeSystem,
 			text:      msg.Message,
 			timestamp: msg.Timestamp,
 		})
 
-	case "announcement":
+	case protocol.TypeAnnouncement:
 		m.addChatEntry(chatEntry{
-			kind:      "announcement",
+			kind:      protocol.TypeAnnouncement,
 			text:      msg.Message,
 			timestamp: msg.Timestamp,
 		})
 
-	case "welcome":
+	case protocol.TypeWelcome:
 		m.addChatEntry(chatEntry{
-			kind:      "welcome",
+			kind:      protocol.TypeWelcome,
 			text:      renderWelcomeMessage(msg),
 			timestamp: msg.Timestamp,
 		})
 
-	case "join":
+	case protocol.TypeJoin:
 		m.addChatEntry(chatEntry{
-			kind:      "join",
+			kind:      protocol.TypeJoin,
 			nickname:  msg.Nickname,
 			timestamp: msg.Timestamp,
 		})
 
-	case "leave":
+	case protocol.TypeLeave:
 		m.addChatEntry(chatEntry{
-			kind:      "leave",
+			kind:      protocol.TypeLeave,
 			nickname:  msg.Nickname,
 			timestamp: msg.Timestamp,
 		})
@@ -108,17 +109,17 @@ func (m Model) handleChatInputKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		m.chat.newMessages = 0
 		m.addChatEntry(
 			chatEntry{
-				kind: "system",
+				kind: protocol.TypeSystem,
 				text: "Cleared chat history. Use /history to recover.",
 			},
 		)
 		return m, nil
 	}
 
-	msgType := "chat"
+	msgType := protocol.TypeChat
 
 	if strings.HasPrefix(value, "/") {
-		msgType = "command"
+		msgType = protocol.TypeCommand
 	}
 
 	return m, sendCmd(
@@ -187,7 +188,7 @@ func (m Model) handleRoomPasswordKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	return m, tea.Batch(sendCmd(
 		m.connection.enc,
 		protocol.Message{
-			Type:    "command",
+			Type:    protocol.TypeCommand,
 			Message: "/join " + room + " " + password,
 		},
 	), resetCmd)
@@ -197,7 +198,7 @@ func (m *Model) cancelRoomPassword() tea.Cmd {
 	resetCmd := m.resetChatInput()
 
 	m.addChatEntry(chatEntry{
-		kind: "system",
+		kind: protocol.TypeSystem,
 		text: "Cancelled join.",
 	})
 
