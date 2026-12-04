@@ -23,17 +23,21 @@ type ChatLog struct {
 	path string
 }
 
+func chatLogPath(roomName string) string {
+	return logsDir + "/" + roomName + ".log"
+}
+
 func NewChatLog(roomName string) (*ChatLog, error) {
-	if err := os.MkdirAll("logs", 0755); err != nil {
+	if err := os.MkdirAll(logsDir, 0o755); err != nil {
 		return nil, err
 	}
 
-	path := logsDir + "/" + roomName + ".log"
+	path := chatLogPath(roomName)
 
 	file, err := os.OpenFile(
 		path,
 		os.O_CREATE|os.O_APPEND|os.O_RDWR,
-		0600,
+		0o600,
 	)
 	if err != nil {
 		return nil, err
@@ -171,7 +175,7 @@ func (l *ChatLog) Rename(newPath string) error {
 	file, err := os.OpenFile(
 		newPath,
 		os.O_CREATE|os.O_APPEND|os.O_RDWR,
-		0600,
+		0o600,
 	)
 	if err != nil {
 		return err

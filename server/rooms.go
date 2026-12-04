@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"log"
+	"os"
 	"sort"
 	"strings"
 	"time"
@@ -137,6 +138,10 @@ func (s *Server) FindOrCreateRoom(name string) (*Room, bool, error) {
 
 	if room, exists := s.rooms[name]; exists {
 		return room, false, nil
+	}
+
+	if err := os.Remove(chatLogPath(name)); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return nil, false, err
 	}
 
 	room := NewRoom(name)
@@ -508,16 +513,18 @@ func (s *Server) RenameRoom(r *Room, newName string) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
-	chatLog, exists := s.chatLogs[oldName]
+	newPath := chatLogPath(newName)
 
-	if exists {
-		if err := chatLog.Rename(logsDir + "/" + newName + ".log"); err != nil {
+	if chatLog, exists := s.chatLogs[oldName]; exists {
+		if err := chatLog.Rename(newPath); err != nil {
 			return err
 		}
 
 		delete(s.chatLogs, oldName)
 
 		s.chatLogs[newName] = chatLog
+	} else if err := os.Rename(chatLogPath(oldName), newPath); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
 	}
 
 	delete(s.rooms, r.name)
@@ -557,6 +564,8 @@ func (s *Server) DeleteRoom(r *Room) error {
 		if err := chatLog.Delete(); err != nil {
 			log.Println(err)
 		}
+	} else if err := os.Remove(chatLogPath(name)); err != nil && !errors.Is(err, os.ErrNotExist) {
+		log.Println(err)
 	}
 
 	for _, client := range members {
