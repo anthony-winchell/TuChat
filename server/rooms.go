@@ -191,14 +191,21 @@ func (r *Room) Remove(client *Client) {
 }
 
 func (r *Room) Add(client *Client) {
+	username := client.User().Username() // User() locks client.mu, so call it first
+
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
-	r.clients[client.User().Username()] = client
-
 	client.mu.Lock()
+	defer client.mu.Unlock()
+
+	if client.leaving {
+		return
+	}
+
+	r.clients[username] = client
+
 	client.room = r
-	client.mu.Unlock()
 }
 
 func (r *Room) Users() []*Client {

@@ -196,11 +196,16 @@ func (s *Server) handleConnection(conn net.Conn) {
 
 	log.Printf("%s Connected", client.User().Username())
 
+	defer s.leaveOnDisconnect(client)
+
 	s.handleMessages(client)
 
 	log.Printf("%s Disconnected", client.User().Username())
+}
 
-	room := client.Room()
+// leaveOnDisconnect takes a disconnecting client out of its room.
+func (s *Server) leaveOnDisconnect(client *Client) {
+	room := client.markLeaving()
 
 	if room != nil {
 		room.Remove(client)

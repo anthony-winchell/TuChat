@@ -24,7 +24,8 @@ type Client struct {
 	writerDone chan struct{}
 	stopOnce   sync.Once
 
-	room *Room
+	room    *Room
+	leaving bool // set when the client disconnects; Room.Add refuses it from then on
 }
 
 type User struct {

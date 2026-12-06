@@ -119,6 +119,16 @@ func (c *Client) readMessage() (protocol.Message, error) {
 	return msg, nil
 }
 
+// markLeaving flags the client as disconnecting and returns its room.
+// Both happen under c.mu, so Room.Add can't move the client in between.
+func (c *Client) markLeaving() *Room {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	c.leaving = true
+	return c.room
+}
+
 func (c *Client) Room() *Room {
 	c.mu.RLock()
 	defer c.mu.RUnlock()
