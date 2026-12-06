@@ -41,7 +41,7 @@ func (s *Server) JoinRoom(client *Client, roomName string, password string) erro
 		oldRoom.Remove(client)
 
 		oldRoom.Broadcast(protocol.Message{
-			Type:    "system",
+			Type:    protocol.TypeSystem,
 			Message: client.User().Nickname() + " left the room",
 		}, client)
 
@@ -57,7 +57,7 @@ func (s *Server) JoinRoom(client *Client, roomName string, password string) erro
 		}
 
 		if err := client.Send(protocol.Message{
-			Type:    "system",
+			Type:    protocol.TypeSystem,
 			Message: "Room created: " + roomName,
 		}); err != nil {
 			log.Println(err)
@@ -65,7 +65,7 @@ func (s *Server) JoinRoom(client *Client, roomName string, password string) erro
 	}
 
 	if err := client.Send(protocol.Message{
-		Type:      "room_joined",
+		Type:      protocol.TypeRoomJoined,
 		RoomName:  roomName,
 		Timestamp: time.Now(),
 	}); err != nil {
@@ -73,7 +73,7 @@ func (s *Server) JoinRoom(client *Client, roomName string, password string) erro
 	}
 
 	if err := client.Send(protocol.Message{
-		Type:      "system",
+		Type:      protocol.TypeSystem,
 		Message:   "Joined room: " + roomName,
 		Timestamp: time.Now(),
 	}); err != nil {
@@ -81,7 +81,7 @@ func (s *Server) JoinRoom(client *Client, roomName string, password string) erro
 	}
 
 	room.Broadcast(protocol.Message{
-		Type:    "system",
+		Type:    protocol.TypeSystem,
 		Message: client.User().Nickname() + " joined the room",
 	}, client)
 
@@ -125,7 +125,7 @@ func (r *Room) broadcastUserList() {
 		})
 	}
 	r.Broadcast(protocol.Message{
-		Type:  "users",
+		Type:  protocol.TypeUsers,
 		Users: summaries,
 	}, nil)
 }
@@ -172,7 +172,7 @@ func (s *Server) broadcastRoomList() {
 	})
 
 	s.sendToAll(protocol.Message{
-		Type:  "rooms",
+		Type:  protocol.TypeRooms,
 		Rooms: summaries,
 	}, nil)
 }
@@ -572,7 +572,7 @@ func (s *Server) DeleteRoom(r *Room) error {
 
 	for _, client := range members {
 		if err := client.Send(protocol.Message{
-			Type:    "system",
+			Type:    protocol.TypeSystem,
 			Message: "#" + name + " has been deleted. Moving to #general",
 		}); err != nil {
 			log.Println(err)

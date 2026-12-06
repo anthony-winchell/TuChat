@@ -45,7 +45,7 @@ func (s *Server) broadcastMessage(text string, sender *Client) {
 	}
 
 	room.Broadcast(protocol.Message{
-		Type:      "chat",
+		Type:      protocol.TypeChat,
 		Username:  sender.User().Username(),
 		Nickname:  sender.User().Nickname(),
 		Message:   text,

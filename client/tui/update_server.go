@@ -2,6 +2,8 @@ package tui
 
 import (
 	tea "github.com/charmbracelet/bubbletea"
+
+	"tuchat/protocol"
 )
 
 // handleServerMessage is the only place that re-arms listenCmd after a
@@ -16,45 +18,45 @@ func (m Model) handleServerMessage(msg serverMsg) (tea.Model, tea.Cmd) {
 func (m Model) dispatchServerMessage(msg serverMsg) (tea.Model, tea.Cmd) {
 	switch msg.Type {
 
-	case "server_password_prompt":
+	case protocol.TypeServerPasswordPrompt:
 		return m.handleServerPasswordPrompt(msg)
 
-	case "auth_prompt":
+	case protocol.TypeAuthPrompt:
 		return m.handleAuthPrompt(msg)
 
-	case "auth_success":
+	case protocol.TypeAuthSuccess:
 		return m.handleAuthSuccess(msg)
 
-	case "nick_success":
+	case protocol.TypeNickSuccess:
 		return m.handleNickSuccess(msg)
 
-	case "room_joined":
+	case protocol.TypeRoomJoined:
 		return m.handleJoinedRoom()
 
-	case "join_password_required":
+	case protocol.TypeJoinPasswordRequired:
 		return m.handleJoinPasswordRequired(msg)
 
-	case "chat", "pm", "system", "announcement",
-		"welcome", "join", "leave":
+	case protocol.TypeChat, protocol.TypePM, protocol.TypeSystem, protocol.TypeAnnouncement,
+		protocol.TypeWelcome, protocol.TypeJoin, protocol.TypeLeave:
 		m.handleChatMessage(msg)
 
-	case "users":
+	case protocol.TypeUsers:
 		m.chat.users = msg.Users
 
-	case "history":
+	case protocol.TypeHistory:
 		m.handleHistory(msg)
 
-	case "rooms":
+	case protocol.TypeRooms:
 		m.handleRoomSelection(msg)
 
-	case "roominfo":
+	case protocol.TypeRoomInfo:
 		m.chat.roomName = msg.RoomName
 		m.chat.roomTopic = msg.RoomTopic
 
-	case "server_name":
+	case protocol.TypeServerName:
 		m.handleServerName(msg)
 
-	case "error":
+	case protocol.TypeError:
 		return m.handleServerError(msg)
 	}
 	return m, nil

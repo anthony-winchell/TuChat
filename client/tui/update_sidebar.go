@@ -14,7 +14,7 @@ func (m Model) switchSidebar() (tea.Model, tea.Cmd) {
 		return m, sendCmd(
 			m.connection.enc,
 			protocol.Message{
-				Type:    "command",
+				Type:    protocol.TypeCommand,
 				Message: "/rooms",
 			},
 		)
@@ -67,7 +67,7 @@ func (m Model) joinSelectedRoom() (tea.Model, tea.Cmd) {
 	return m, sendCmd(
 		m.connection.enc,
 		protocol.Message{
-			Type:    "command",
+			Type:    protocol.TypeCommand,
 			Message: "/join " + room.Name,
 		},
 	)

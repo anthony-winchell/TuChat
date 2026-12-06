@@ -38,12 +38,12 @@ func (s *Server) commandServerRename(client *Client, name string) bool {
 	}
 
 	s.sendToAll(protocol.Message{
-		Type:    "system",
+		Type:    protocol.TypeSystem,
 		Message: client.User().Nickname() + " renamed the server to " + name,
 	}, nil)
 
 	s.sendToAll(protocol.Message{
-		Type:    "server_name",
+		Type:    protocol.TypeServerName,
 		Message: s.Name(),
 	}, nil)
 
@@ -57,7 +57,7 @@ func (s *Server) commandAnnounce(client *Client, message string) bool {
 	}
 
 	s.sendToAll(protocol.Message{
-		Type:    "announcement",
+		Type:    protocol.TypeAnnouncement,
 		Message: message,
 	}, nil)
 

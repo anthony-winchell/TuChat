@@ -291,7 +291,7 @@ func (s *Server) InitializeCommands() {
 
 func sendError(client *Client, msg string) {
 	if err := client.Send(protocol.Message{
-		Type:      "error",
+		Type:      protocol.TypeError,
 		Message:   msg,
 		Timestamp: time.Now(),
 	}); err != nil {
@@ -301,7 +301,7 @@ func sendError(client *Client, msg string) {
 
 func sendSystem(client *Client, msg string) {
 	if err := client.Send(protocol.Message{
-		Type:    "system",
+		Type:    protocol.TypeSystem,
 		Message: msg,
 	}); err != nil {
 		log.Println(err)

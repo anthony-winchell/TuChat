@@ -176,7 +176,7 @@ func (s *Server) sendWelcome(client *Client) {
 
 	if err := client.Send(
 		protocol.Message{
-			Type:          "welcome",
+			Type:          protocol.TypeWelcome,
 			Message:       template,
 			Nickname:      client.User().Nickname(),
 			ServerName:    s.Name(),

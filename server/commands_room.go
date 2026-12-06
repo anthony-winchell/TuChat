@@ -18,7 +18,7 @@ func (s *Server) commandRoom(client *Client) bool {
 	}
 
 	if err := client.Send(protocol.Message{
-		Type:          "roominfo",
+		Type:          protocol.TypeRoomInfo,
 		RoomName:      room.Name(),
 		RoomOwner:     room.Owner(),
 		RoomAdmins:    room.AdminsUsernames(),
@@ -48,7 +48,7 @@ func (s *Server) commandRooms(client *Client) bool {
 	})
 
 	if err := client.Send(protocol.Message{
-		Type:  "rooms",
+		Type:  protocol.TypeRooms,
 		Rooms: summaries,
 	}); err != nil {
 		log.Println(err)
@@ -61,7 +61,7 @@ func (s *Server) commandJoinRoom(client *Client, roomName string, password strin
 	if err := s.JoinRoom(client, roomName, password); err != nil {
 		if errors.Is(err, ErrIncorrectPassword) {
 			if err := client.Send(protocol.Message{
-				Type:      "join_password_required",
+				Type:      protocol.TypeJoinPasswordRequired,
 				Message:   roomName,
 				Timestamp: time.Now(),
 			}); err != nil {
@@ -105,7 +105,7 @@ func (s *Server) commandRenameRoom(name string, client *Client) bool {
 	}
 
 	room.Broadcast(protocol.Message{
-		Type:      "system",
+		Type:      protocol.TypeSystem,
 		Message:   client.User().Nickname() + " renamed the room to " + name,
 		Timestamp: time.Now(),
 	}, nil)
@@ -149,7 +149,7 @@ func (s *Server) commandTopic(client *Client) bool {
 
 	if room.Topic() == "" {
 		if err := client.Send(protocol.Message{
-			Type:      "system",
+			Type:      protocol.TypeSystem,
 			Message:   "No topic set",
 			Timestamp: time.Now(),
 		}); err != nil {
@@ -158,7 +158,7 @@ func (s *Server) commandTopic(client *Client) bool {
 		return false
 	} else {
 		if err := client.Send(protocol.Message{
-			Type:      "system",
+			Type:      protocol.TypeSystem,
 			Message:   "Topic: " + room.Topic(),
 			Timestamp: time.Now(),
 		}); err != nil {
@@ -185,7 +185,7 @@ func (s *Server) commandSetTopic(client *Client, topic string) bool {
 	}
 
 	room.Broadcast(protocol.Message{
-		Type:      "system",
+		Type:      protocol.TypeSystem,
 		Message:   client.User().Nickname() + " changed the topic to: " + topic,
 		Timestamp: time.Now(),
 	}, nil)
@@ -219,7 +219,7 @@ func (s *Server) commandAddAdmin(client *Client, targetUsername string) bool {
 	}
 
 	room.Broadcast(protocol.Message{
-		Type:      "system",
+		Type:      protocol.TypeSystem,
 		Message:   client.User().Nickname() + " made " + target.User().Nickname() + " admin",
 		Timestamp: time.Now(),
 	}, nil)
@@ -252,7 +252,7 @@ func (s *Server) commandRemoveAdmin(client *Client, targetUsername string) bool 
 	}
 
 	room.Broadcast(protocol.Message{
-		Type:      "system",
+		Type:      protocol.TypeSystem,
 		Message:   target.User().Nickname() + "s admin status was revoked by " + client.User().Nickname(),
 		Timestamp: time.Now(),
 	}, nil)
@@ -281,7 +281,7 @@ func (s *Server) commandSetPassword(client *Client, password string) bool {
 			log.Println("Failed to save config: " + err.Error())
 		}
 		room.Broadcast(protocol.Message{
-			Type:      "system",
+			Type:      protocol.TypeSystem,
 			Message:   client.User().Nickname() + " set a password",
 			Timestamp: time.Now(),
 		}, nil)
@@ -337,7 +337,7 @@ func (s *Server) commandKickUser(client *Client, targetNickname string) bool {
 		" by "+client.User().Nickname()+". You have been moved to #general")
 
 	room.Broadcast(protocol.Message{
-		Type:      "system",
+		Type:      protocol.TypeSystem,
 		Message:   client.User().Nickname() + " kicked " + target.User().Nickname(),
 		Timestamp: time.Now(),
 	}, nil)
@@ -349,7 +349,7 @@ func (s *Server) commandKickUser(client *Client, targetNickname string) bool {
 
 func (r *Room) broadcastRoomInfo() {
 	r.Broadcast(protocol.Message{
-		Type:          "roominfo",
+		Type:          protocol.TypeRoomInfo,
 		RoomName:      r.Name(),
 		RoomOwner:     r.Owner(),
 		RoomAdmins:    r.AdminsUsernames(),

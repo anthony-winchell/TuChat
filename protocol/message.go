@@ -28,7 +28,7 @@ const (
 	TypeLeave                = "leave"
 	TypeUsers                = "users"
 	TypeRooms                = "rooms"
-	TypeRoomInfo             = "room_info"
+	TypeRoomInfo             = "roominfo"
 	TypeRoomJoined           = "room_joined"
 	TypeJoinPasswordRequired = "join_password_required"
 	TypeNickSuccess          = "nick_success"

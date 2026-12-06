@@ -50,7 +50,7 @@ func (s *Server) Shutdown() {
 	}
 
 	s.sendToAll(protocol.Message{
-		Type:    "system",
+		Type:    protocol.TypeSystem,
 		Message: "Server shutting down",
 	}, nil)
 
@@ -85,7 +85,7 @@ func (s *Server) registerClient(client *Client) error {
 	}
 
 	if err := client.Send(protocol.Message{
-		Type:    "auth_prompt",
+		Type:    protocol.TypeAuthPrompt,
 		Message: "Login or register",
 	}); err != nil {
 		return err
@@ -99,7 +99,7 @@ func (s *Server) registerClient(client *Client) error {
 		}
 
 		switch message.Type {
-		case "register":
+		case protocol.TypeRegister:
 			user, err := s.RegisterUser(
 				message.Username,
 				message.Password,
@@ -108,13 +108,13 @@ func (s *Server) registerClient(client *Client) error {
 				attempts++
 				if attempts >= maxAuthAttempts {
 					client.Send(protocol.Message{
-						Type:    "error",
+						Type:    protocol.TypeError,
 						Message: "Too many failed attempts",
 					})
 					return errors.New("too many auth attempts")
 				}
 				client.Send(protocol.Message{
-					Type:    "error",
+					Type:    protocol.TypeError,
 					Message: err.Error(),
 				})
 				continue
@@ -122,19 +122,19 @@ func (s *Server) registerClient(client *Client) error {
 
 			client.SetUser(user)
 
-		case "login":
+		case protocol.TypeLogin:
 			user, err := s.AuthenticateUser(message.Username, message.Password)
 			if err != nil {
 				attempts++
 				if attempts >= maxAuthAttempts {
 					client.Send(protocol.Message{
-						Type:    "error",
+						Type:    protocol.TypeError,
 						Message: "Too many failed attempts",
 					})
 					return errors.New("too many auth attempts")
 				}
 				client.Send(protocol.Message{
-					Type:    "error",
+					Type:    protocol.TypeError,
 					Message: err.Error(),
 				})
 				continue
@@ -146,14 +146,14 @@ func (s *Server) registerClient(client *Client) error {
 		if client.User() != nil {
 			if err := s.addClient(client); err != nil {
 				client.Send(protocol.Message{
-					Type:    "error",
+					Type:    protocol.TypeError,
 					Message: err.Error(),
 				})
 				client.SetUser(nil)
 				continue
 			}
 			if err := client.Send(protocol.Message{
-				Type:     "auth_success",
+				Type:     protocol.TypeAuthSuccess,
 				Nickname: client.User().Nickname(),
 			}); err != nil {
 				return err
@@ -163,7 +163,7 @@ func (s *Server) registerClient(client *Client) error {
 	}
 
 	if err := client.Send(protocol.Message{
-		Type:    "server_name",
+		Type:    protocol.TypeServerName,
 		Message: s.Name(),
 	}); err != nil {
 		return err
@@ -207,7 +207,7 @@ func (s *Server) handleConnection(conn net.Conn) {
 		room.broadcastUserList()
 
 		room.Broadcast(protocol.Message{
-			Type:      "leave",
+			Type:      protocol.TypeLeave,
 			Username:  client.User().Username(),
 			Nickname:  client.User().Nickname(),
 			Timestamp: time.Now(),
@@ -240,15 +240,15 @@ func (s *Server) handleMessages(client *Client) {
 		}
 
 		switch msg.Type {
-		case "chat":
+		case protocol.TypeChat:
 			s.broadcastMessage(msg.Message, client)
-		case "command":
+		case protocol.TypeCommand:
 			if s.executeCommand(client, msg.Message) {
 				return
 			}
 		default:
 			if err := client.Send(protocol.Message{
-				Type:    "error",
+				Type:    protocol.TypeError,
 				Message: "Unknown message type: " + msg.Type,
 			}); err != nil {
 				log.Println(err)
@@ -259,7 +259,7 @@ func (s *Server) handleMessages(client *Client) {
 
 func (s *Server) requireServerPassword(client *Client) error {
 	if err := client.Send(protocol.Message{
-		Type:    "server_password_prompt",
+		Type:    protocol.TypeServerPasswordPrompt,
 		Message: "Server password required",
 	}); err != nil {
 		return err
@@ -272,9 +272,9 @@ func (s *Server) requireServerPassword(client *Client) error {
 			return err
 		}
 
-		if msg.Type != "server_password" {
+		if msg.Type != protocol.TypeServerPassword {
 			if err := client.Send(protocol.Message{
-				Type:    "error",
+				Type:    protocol.TypeError,
 				Message: "Expected server password",
 			}); err != nil {
 				return err
@@ -292,7 +292,7 @@ func (s *Server) requireServerPassword(client *Client) error {
 		}
 
 		if err := client.Send(protocol.Message{
-			Type:    "error",
+			Type:    protocol.TypeError,
 			Message: "Incorrect server password",
 		}); err != nil {
 			return err

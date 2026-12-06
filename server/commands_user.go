@@ -38,7 +38,7 @@ func (s *Server) commandNick(client *Client, args []string) bool {
 	}
 
 	if err := client.Send(protocol.Message{
-		Type:     "nick_success",
+		Type:     protocol.TypeNickSuccess,
 		Nickname: nickname,
 	}); err != nil {
 		log.Println("Failed to send nick success:", err)
@@ -46,7 +46,7 @@ func (s *Server) commandNick(client *Client, args []string) bool {
 
 	if room := client.Room(); room != nil {
 		room.Broadcast(protocol.Message{
-			Type:     "system",
+			Type:     protocol.TypeSystem,
 			Username: nickname,
 			Message:  oldNickname + " changed their nickname to " + nickname,
 		}, nil)
@@ -81,7 +81,7 @@ func (s *Server) commandPM(client *Client, args []string) bool {
 	message := strings.Join(args[1:], " ")
 
 	msg := protocol.Message{
-		Type:      "pm",
+		Type:      protocol.TypePM,
 		Username:  client.User().Username(),
 		Nickname:  client.User().Nickname(),
 		Target:    receiver.User().Nickname(),
@@ -119,7 +119,7 @@ func (s *Server) commandUsers(client *Client) bool {
 	}
 
 	if err := client.Send(protocol.Message{
-		Type:  "users",
+		Type:  protocol.TypeUsers,
 		Users: summaries,
 	}); err != nil {
 		log.Println(err)
@@ -198,7 +198,7 @@ func (s *Server) commandHistory(client *Client, args []string) bool {
 	}
 
 	if err := client.Send(protocol.Message{
-		Type:      "history",
+		Type:      protocol.TypeHistory,
 		RoomName:  room.Name(),
 		History:   history,
 		Timestamp: time.Now(),
