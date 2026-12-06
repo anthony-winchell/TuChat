@@ -262,9 +262,9 @@ func (s *Server) InitializeCommands() {
 				}
 				return s.commandSetWelcomeMessage(c, message)
 			},
-			Usage: "/setwelcome <message> (omit to reset to default. \n" +
-				"{server} and {nickname} will replace with server name \n" +
-				" and user's nickname)",
+			Usage: "/setwelcome <message> (omit to reset to default) \n" +
+				"{server}, {nickname}, and {address} will replace with server name,\n" +
+				"the user's nickname and the server address",
 		},
 		"/addadmin": {
 			Description: "Adds an admin to the room (owner only)",

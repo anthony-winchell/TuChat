@@ -253,7 +253,7 @@ func (s *Server) commandRemoveAdmin(client *Client, targetUsername string) bool 
 
 	room.Broadcast(protocol.Message{
 		Type:      protocol.TypeSystem,
-		Message:   target.User().Nickname() + "s admin status was revoked by " + client.User().Nickname(),
+		Message:   target.User().Nickname() + "'s admin status was revoked by " + client.User().Nickname(),
 		Timestamp: time.Now(),
 	}, nil)
 
@@ -276,16 +276,21 @@ func (s *Server) commandSetPassword(client *Client, password string) bool {
 	if err := room.SetPassword(password); err != nil {
 		sendError(client, err.Error())
 		return false
-	} else {
-		if err := s.SaveConfig(); err != nil {
-			log.Println("Failed to save config: " + err.Error())
-		}
-		room.Broadcast(protocol.Message{
-			Type:      protocol.TypeSystem,
-			Message:   client.User().Nickname() + " set a password",
-			Timestamp: time.Now(),
-		}, nil)
 	}
+
+	if err := s.SaveConfig(); err != nil {
+		log.Println("Failed to save config: " + err.Error())
+	}
+	announcement := client.User().Nickname() + " set a password"
+	if password == "" {
+		announcement = client.User().Username() + " removed the password"
+	}
+
+	room.Broadcast(protocol.Message{
+		Type:      protocol.TypeSystem,
+		Message:   announcement,
+		Timestamp: time.Now(),
+	}, nil)
 
 	return false
 }

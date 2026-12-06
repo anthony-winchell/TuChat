@@ -159,7 +159,7 @@ func (s *Server) addClient(client *Client) error {
 	defer s.mu.Unlock()
 
 	if _, exists := s.clients[client.User().Username()]; exists {
-		return ErrUsernameTaken
+		return ErrAlreadyLoggedIn
 	}
 
 	s.clients[client.User().Username()] = client

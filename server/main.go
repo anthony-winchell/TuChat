@@ -19,9 +19,10 @@ var (
 )
 
 var (
-	ErrUsernameTaken  = errors.New("Username already taken")
-	ErrUsernameFormat = errors.New(`Username cannot contain ':'. Must be between 3 and 13 characters long`)
-	ErrUserNotFound   = errors.New("User not found")
+	ErrUsernameTaken   = errors.New("Username already taken")
+	ErrUsernameFormat  = errors.New(`Username cannot contain ':'. Must be between 3 and 13 characters long`)
+	ErrUserNotFound    = errors.New("User not found")
+	ErrAlreadyLoggedIn = errors.New("That account is already logged in")
 )
 
 func main() {

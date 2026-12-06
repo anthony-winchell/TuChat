@@ -33,9 +33,11 @@ func TestServerAddClientDuplicate(t *testing.T) {
 
 	err := server.addClient(second)
 
-	if !errors.Is(err, ErrUsernameTaken) {
+	// The second client is the same account logging in again, not a new user
+	// picking a taken name.
+	if !errors.Is(err, ErrAlreadyLoggedIn) {
 		t.Fatalf(
-			"expected ErrUsernameTaken, got %v",
+			"expected ErrAlreadyLoggedIn, got %v",
 			err,
 		)
 	}
