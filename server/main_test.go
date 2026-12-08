@@ -8,7 +8,7 @@ import (
 
 // TestMain runs the whole package's tests in a temporary folder. The server
 // writes config.json, config.json.tmp and logs/ to the current folder, so
-// without this a test that saves (RegisterUser calls SaveConfig, for example)
+// without this a test that saves (commands like /settopic call SaveConfig)
 // overwrites server/config.json. Tests that need a clean folder of their own
 // can still call t.Chdir(t.TempDir()).
 func TestMain(m *testing.M) {

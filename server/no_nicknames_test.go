@@ -99,7 +99,11 @@ func TestAuthSuccessCarriesTheName(t *testing.T) {
 func TestSavedConfigHasNoNicknames(t *testing.T) {
 	t.Chdir(t.TempDir())
 
-	if _, err := newTestServer().RegisterUser("Alice", "password"); err != nil {
+	s := newTestServer()
+	if _, err := s.RegisterUser("Alice", "password"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.SaveConfig(); err != nil {
 		t.Fatal(err)
 	}
 

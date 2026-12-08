@@ -2,7 +2,6 @@ package main
 
 import (
 	"errors"
-	"log"
 	"strings"
 	"unicode"
 
@@ -78,11 +77,33 @@ func (s *Server) RegisterUser(username string, password string) (*User, error) {
 		return nil, err
 	}
 
-	if err := s.SaveConfig(); err != nil {
-		log.Println("Failed to save config: " + err.Error())
+	if err := s.store.AddUser(user.Username(), user.PasswordHash()); err != nil {
+		s.removeUser(user.Username())
+		return nil, err
 	}
 
 	return user, nil
+}
+
+func (s *Server) removeUser(username string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	delete(s.users, username)
+}
+
+func (s *Server) loadUsers() error {
+	users, err := s.store.Users()
+	if err != nil {
+		return err
+	}
+
+	for _, user := range users {
+		if err := s.AddUser(user); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (s *Server) AuthenticateUser(username string, password string) (*User, error) {

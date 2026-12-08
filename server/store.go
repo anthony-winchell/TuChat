@@ -38,6 +38,33 @@ func openStore(path string) (*Store, error) {
 	return &Store{db: db}, nil
 }
 
+// AddUser saves a new user.
+func (st *Store) AddUser(username, passwordHash string) error {
+	_, err := st.db.Exec(
+		`INSERT INTO users (username, password_hash) VALUES(?, ?)`, username, passwordHash,
+	)
+	return err
+}
+
+// Users returns every saved user.
+func (st *Store) Users() ([]*User, error) {
+	rows, err := st.db.Query(`SELECT username, password_hash FROM users`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var users []*User
+	for rows.Next() {
+		var username, password_hash string
+		if err := rows.Scan(&username, &password_hash); err != nil {
+			return nil, err
+		}
+		users = append(users, RestoreUser(username, password_hash))
+	}
+	return users, rows.Err()
+}
+
 func (st *Store) Close() error {
 	return st.db.Close()
 }

@@ -51,6 +51,7 @@ type Server struct {
 	mu       sync.RWMutex
 	saveMu   sync.Mutex
 	listener net.Listener
+	store    *Store
 
 	name      string
 	advertise string
@@ -83,12 +84,6 @@ type Config struct {
 	ServerPasswordHash string       `json:"server_password_hash"`
 	WelcomeMessage     string       `json:"welcome_message"`
 	Rooms              []RoomConfig `json:"rooms"`
-	Users              []UserConfig `json:"users"`
-}
-
-type UserConfig struct {
-	Username     string `json:"username"`
-	PasswordHash string `json:"password_hash"`
 }
 
 type RoomConfig struct {

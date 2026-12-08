@@ -16,13 +16,6 @@ func (s *Server) SaveConfig() error {
 		WelcomeMessage:     s.WelcomeMessage(),
 	}
 
-	for _, user := range s.usersSnapshot() {
-		config.Users = append(config.Users, UserConfig{
-			Username:     user.Username(),
-			PasswordHash: user.PasswordHash(),
-		})
-	}
-
 	for _, room := range s.RoomsSnapshot() {
 		config.Rooms = append(config.Rooms, RoomConfig{
 			Name:         room.Name(),
@@ -72,13 +65,6 @@ func (s *Server) loadConfig() error {
 		}
 
 		if err := s.AddRoom(room); err != nil {
-			return err
-		}
-	}
-
-	for _, userConfig := range config.Users {
-		user := RestoreUser(userConfig.Username, userConfig.PasswordHash)
-		if err := s.AddUser(user); err != nil {
 			return err
 		}
 	}

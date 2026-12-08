@@ -24,6 +24,7 @@ func setupNameTest(t *testing.T) (s *Server, owner, alice *Client, lounge *Room)
 	t.Chdir(t.TempDir())
 
 	s = newLogTestServer(t)
+	useStoreFile(t, s, "tuchat.db")
 	s.InitializeCommands()
 	general := s.rooms["general"]
 

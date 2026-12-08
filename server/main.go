@@ -16,6 +16,7 @@ var (
 	advertise = flag.String("advertise", "", "address clients should dial to reach this server")
 	name      = flag.String("name", "", "server name (default: TuChat)")
 	owner     = flag.String("owner", "", "server owner username")
+	dbPath    = flag.String("db", "", "database file (default: tuchat.db)")
 )
 
 var (
@@ -46,6 +47,21 @@ func main() {
 		serverOwner = os.Getenv("TUCHAT_OWNER")
 	}
 
+	databasePath := *dbPath
+	if databasePath == "" {
+		databasePath = os.Getenv("TUCHAT_DB")
+	}
+	if databasePath == "" {
+		databasePath = "tuchat.db"
+	}
+
+	store, err := openStore(databasePath)
+	if err != nil {
+		log.Println(err)
+		return
+	}
+	defer store.Close()
+
 	listener, err := net.Listen("tcp", listenerAddr)
 	if err != nil {
 		log.Println(err)
@@ -55,6 +71,7 @@ func main() {
 	server := &Server{
 		name:      "TuChat",
 		listener:  listener,
+		store:     store,
 		clients:   make(map[string]*Client),
 		users:     make(map[string]*User),
 		conns:     make(map[net.Conn]struct{}),
@@ -108,6 +125,11 @@ func main() {
 			}
 		}
 
+	}
+
+	if err := server.loadUsers(); err != nil {
+		log.Println(err)
+		return
 	}
 
 	log.Println("Starting Server... ")

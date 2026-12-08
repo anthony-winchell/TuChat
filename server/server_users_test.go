@@ -6,8 +6,16 @@ import (
 	"testing"
 )
 
+// newTestServer returns a server with an in-memory database, so tests don't
+// share saved users. Use useStoreFile to test what survives a restart.
 func newTestServer() *Server {
+	store, err := openStore(":memory:")
+	if err != nil {
+		panic(err)
+	}
+
 	return &Server{
+		store:    store,
 		clients:  make(map[string]*Client),
 		users:    make(map[string]*User),
 		rooms:    make(map[string]*Room),

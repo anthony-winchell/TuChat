@@ -20,6 +20,7 @@ import (
 func TestNamesAreLowercase(t *testing.T) {
 	t.Chdir(t.TempDir())
 	s := newTestServer()
+	useStoreFile(t, s, "tuchat.db")
 
 	user, err := s.RegisterUser("Alice", "password")
 	if err != nil {
@@ -29,10 +30,7 @@ func TestNamesAreLowercase(t *testing.T) {
 		t.Errorf("expected alice, got %q", user.Username())
 	}
 
-	restarted := newTestServer()
-	if err := restarted.loadConfig(); err != nil {
-		t.Fatal(err)
-	}
+	restarted := restartTestServer(t, "tuchat.db")
 	if _, err := restarted.AuthenticateUser("ALICE", "password"); err != nil {
 		t.Errorf("expected to log in as ALICE after a restart, got %v", err)
 	}
@@ -152,10 +150,7 @@ func TestRoomOwnerAndAdminsSurviveRestart(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	restarted := newTestServer()
-	if err := restarted.loadConfig(); err != nil {
-		t.Fatal(err)
-	}
+	restarted := restartTestServer(t, "tuchat.db")
 	lounge := restarted.rooms["lounge"]
 	if lounge == nil {
 		t.Fatal("expected #lounge after a restart")
