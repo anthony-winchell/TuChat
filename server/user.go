@@ -4,6 +4,8 @@ import (
 	"errors"
 	"log"
 	"strings"
+	"unicode"
+
 	"tuchat/protocol"
 
 	"golang.org/x/crypto/bcrypt"
@@ -79,11 +81,9 @@ func (s *Server) FindUser(username string) (*User, error) {
 		return nil, ErrUserNotFound
 	}
 	return s.users[username], nil
-
 }
 
 func (s *Server) RegisterUser(username string, password string) (*User, error) {
-
 	if err := ValidateUsername(username); err != nil {
 		return nil, err
 	}
@@ -131,6 +131,10 @@ func ValidateUsername(username string) error {
 	}
 
 	if strings.Contains(username, ":") {
+		return ErrUsernameFormat
+	}
+
+	if strings.ContainsFunc(username, unicode.IsSpace) {
 		return ErrUsernameFormat
 	}
 

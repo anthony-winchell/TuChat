@@ -157,12 +157,8 @@ func (c *Client) SetRoom(room *Room) {
 }
 
 func (s *Server) addClient(client *Client) error {
-	if strings.ContainsRune(client.User().Username(), ':') {
-		return ErrUsernameFormat
-	}
-
-	if len(client.User().Username()) < 3 || len(client.User().Username()) > 13 {
-		return ErrUsernameFormat
+	if err := ValidateUsername(client.User().Username()); err != nil {
+		return err
 	}
 
 	s.mu.Lock()
