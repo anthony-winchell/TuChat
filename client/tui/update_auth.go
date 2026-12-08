@@ -120,7 +120,7 @@ func (m Model) submitAuthInput() (tea.Model, tea.Cmd) {
 
 func (m Model) handleAuthSuccess(msg serverMsg) (tea.Model, tea.Cmd) {
 	m.screen = screenChat
-	m.chat.selfNickname = msg.Nickname
+	m.chat.selfName = msg.Username
 
 	m.auth.error = ""
 	m.auth.stage = stageMenu

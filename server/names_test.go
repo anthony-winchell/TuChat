@@ -101,9 +101,8 @@ func TestAddAdminAndRemoveAdminIgnoreCase(t *testing.T) {
 }
 
 // Fails before the fix, except /addadmin. Alice tries to rename herself to Zed.
-// Today that changes her nickname; once nicknames are gone, /nick is an unknown
-// command. Either way, every command must keep finding her as Alice, and Zed
-// must not be anyone.
+// That used to change her nickname; now /nick is an unknown command. Either way,
+// every command must keep finding her as Alice, and Zed must not be anyone.
 func TestCommandsTakeTheRegisteredNameNotANickname(t *testing.T) {
 	setup := func(t *testing.T) (*Server, *Client, *Client, *Room) {
 		s, owner, alice, lounge := setupNameTest(t)

@@ -19,7 +19,6 @@ func (s *Server) SaveConfig() error {
 	for _, user := range s.usersSnapshot() {
 		config.Users = append(config.Users, UserConfig{
 			Username:     user.Username(),
-			Nickname:     user.Nickname(),
 			PasswordHash: user.PasswordHash(),
 		})
 	}
@@ -40,7 +39,7 @@ func (s *Server) SaveConfig() error {
 	}
 
 	const tmpPath = "config.json.tmp"
-	if err = os.WriteFile(tmpPath, data, 0600); err != nil {
+	if err = os.WriteFile(tmpPath, data, 0o600); err != nil {
 		return err
 	}
 	return os.Rename(tmpPath, "config.json")
@@ -78,7 +77,7 @@ func (s *Server) loadConfig() error {
 	}
 
 	for _, userConfig := range config.Users {
-		user := RestoreUser(userConfig.Username, userConfig.Nickname, userConfig.PasswordHash)
+		user := RestoreUser(userConfig.Username, userConfig.PasswordHash)
 		if err := s.AddUser(user); err != nil {
 			return err
 		}

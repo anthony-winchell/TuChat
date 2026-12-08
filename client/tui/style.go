@@ -10,15 +10,15 @@ var (
 	colorNickname     = lipgloss.Color("#6e5494")
 	colorPM           = lipgloss.Color("#72f478")
 
-	timestampStyle      = lipgloss.NewStyle().Foreground(colorMuted)
-	nicknameStyle       = lipgloss.NewStyle().Bold(true).Foreground(colorNickname)
-	selfNickStyle       = lipgloss.NewStyle().Bold(true).Foreground(colorAccent)
-	systemStyle         = lipgloss.NewStyle().Foreground(colorMuted).Italic(true)
-	pmStyle             = lipgloss.NewStyle().Foreground(colorPM).Italic(true)
-	joinLeaveStyle      = lipgloss.NewStyle().Foreground(colorMuted)
-	nicknameColumnStyle = lipgloss.NewStyle().Width(8)
-	statusStyle         = lipgloss.NewStyle().
-				Foreground(colorMuted)
+	timestampStyle  = lipgloss.NewStyle().Foreground(colorMuted)
+	nameStyle       = lipgloss.NewStyle().Bold(true).Foreground(colorNickname)
+	selfNickStyle   = lipgloss.NewStyle().Bold(true).Foreground(colorAccent)
+	systemStyle     = lipgloss.NewStyle().Foreground(colorMuted).Italic(true)
+	pmStyle         = lipgloss.NewStyle().Foreground(colorPM).Italic(true)
+	joinLeaveStyle  = lipgloss.NewStyle().Foreground(colorMuted)
+	nameColumnStyle = lipgloss.NewStyle().Width(8)
+	statusStyle     = lipgloss.NewStyle().
+			Foreground(colorMuted)
 
 	headerStyle = lipgloss.NewStyle().
 			Bold(true).

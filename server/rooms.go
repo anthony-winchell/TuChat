@@ -42,7 +42,7 @@ func (s *Server) JoinRoom(client *Client, roomName string, password string) erro
 
 		oldRoom.Broadcast(protocol.Message{
 			Type:    protocol.TypeSystem,
-			Message: client.User().Nickname() + " left the room",
+			Message: client.User().Username() + " left the room",
 		}, client)
 
 		oldRoom.broadcastUserList()
@@ -82,7 +82,7 @@ func (s *Server) JoinRoom(client *Client, roomName string, password string) erro
 
 	room.Broadcast(protocol.Message{
 		Type:    protocol.TypeSystem,
-		Message: client.User().Nickname() + " joined the room",
+		Message: client.User().Username() + " joined the room",
 	}, client)
 
 	room.broadcastUserList()
@@ -119,7 +119,7 @@ func (r *Room) broadcastUserList() {
 	for _, client := range clients {
 		username := client.User().Username()
 		summaries = append(summaries, protocol.UserSummary{
-			Nickname: client.User().Nickname(),
+			Username: client.User().Username(),
 			Admin:    r.IsAdmin(username),
 			Owner:    r.IsOwner(username),
 		})

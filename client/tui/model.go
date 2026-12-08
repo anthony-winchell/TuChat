@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net"
 	"time"
+
 	"tuchat/protocol"
 
 	"github.com/charmbracelet/bubbles/list"
@@ -56,7 +57,7 @@ type chatState struct {
 	users []protocol.UserSummary
 	rooms []protocol.RoomSummary
 
-	selfNickname string
+	selfName string
 
 	roomName             string
 	roomTopic            string
@@ -76,7 +77,7 @@ type uiState struct {
 type chatEntry struct {
 	kind      string
 	timestamp time.Time
-	nickname  string
+	name      string
 	target    string
 	text      string
 	self      bool

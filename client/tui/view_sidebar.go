@@ -34,7 +34,7 @@ func (m Model) renderSidebar() string {
 	switch m.chat.activeSidebar {
 	case tabUsers:
 		for _, user := range m.chat.users {
-			line := "• " + user.Nickname
+			line := "• " + user.Username
 
 			if user.Owner {
 				line += " (owner)"

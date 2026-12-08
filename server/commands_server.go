@@ -5,6 +5,7 @@ import (
 	"log"
 	"strings"
 	"time"
+
 	"tuchat/protocol"
 )
 
@@ -39,7 +40,7 @@ func (s *Server) commandServerRename(client *Client, name string) bool {
 
 	s.sendToAll(protocol.Message{
 		Type:    protocol.TypeSystem,
-		Message: client.User().Nickname() + " renamed the server to " + name,
+		Message: client.User().Username() + " renamed the server to " + name,
 	}, nil)
 
 	s.sendToAll(protocol.Message{

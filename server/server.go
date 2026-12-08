@@ -10,7 +10,7 @@ import (
 	"tuchat/protocol"
 )
 
-const defaultWelcomeMessage = "Welcome to {server}, {nickname}!\n\nType /help for commands.\n\n" +
+const defaultWelcomeMessage = "Welcome to {server}, {name}!\n\nType /help for commands.\n\n" +
 	"Server Address: {address}"
 
 const (
@@ -154,7 +154,7 @@ func (s *Server) registerClient(client *Client) error {
 			}
 			if err := client.Send(protocol.Message{
 				Type:     protocol.TypeAuthSuccess,
-				Nickname: client.User().Nickname(),
+				Username: client.User().Username(),
 			}); err != nil {
 				return err
 			}
@@ -214,7 +214,6 @@ func (s *Server) leaveOnDisconnect(client *Client) {
 		room.Broadcast(protocol.Message{
 			Type:      protocol.TypeLeave,
 			Username:  client.User().Username(),
-			Nickname:  client.User().Nickname(),
 			Timestamp: time.Now(),
 		}, nil)
 	}

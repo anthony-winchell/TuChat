@@ -11,51 +11,6 @@ import (
 	"tuchat/protocol"
 )
 
-func (s *Server) commandNick(client *Client, args []string) bool {
-	if len(args) < 1 {
-		sendError(client, "Usage: /nick <new nickname>")
-		return false
-	}
-	oldNickname := client.User().Nickname()
-
-	nickname := args[0]
-	nickname = strings.TrimSpace(nickname)
-
-	if err := ValidateNickname(nickname); err != nil {
-		sendError(client, err.Error())
-		return false
-	}
-
-	if err := s.nicknameTaken(nickname, client); err != nil {
-		sendError(client, err.Error())
-		return false
-	}
-
-	client.User().SetNickname(nickname)
-
-	if err := s.SaveConfig(); err != nil {
-		log.Println("Failed to save config: " + err.Error())
-	}
-
-	if err := client.Send(protocol.Message{
-		Type:     protocol.TypeNickSuccess,
-		Nickname: nickname,
-	}); err != nil {
-		log.Println("Failed to send nick success:", err)
-	}
-
-	if room := client.Room(); room != nil {
-		room.Broadcast(protocol.Message{
-			Type:     protocol.TypeSystem,
-			Username: nickname,
-			Message:  oldNickname + " changed their nickname to " + nickname,
-		}, nil)
-		room.broadcastUserList()
-	}
-
-	return false
-}
-
 func (s *Server) commandPM(client *Client, args []string) bool {
 	if len(args) < 2 {
 		sendError(client, "Usage: /pm <name> <message>")
@@ -83,8 +38,7 @@ func (s *Server) commandPM(client *Client, args []string) bool {
 	msg := protocol.Message{
 		Type:      protocol.TypePM,
 		Username:  client.User().Username(),
-		Nickname:  client.User().Nickname(),
-		Target:    receiver.User().Nickname(),
+		Target:    receiver.User().Username(),
 		Message:   message,
 		Timestamp: now,
 	}
@@ -112,7 +66,7 @@ func (s *Server) commandUsers(client *Client) bool {
 	for _, c := range clients {
 		username := c.User().Username()
 		summaries = append(summaries, protocol.UserSummary{
-			Nickname: c.User().Nickname(),
+			Username: c.User().Username(),
 			Admin:    room.IsAdmin(username),
 			Owner:    room.IsOwner(username),
 		})
@@ -191,7 +145,7 @@ func (s *Server) commandHistory(client *Client, args []string) bool {
 	history := make([]protocol.HistoryEntry, 0, len(entries))
 	for _, entry := range entries {
 		history = append(history, protocol.HistoryEntry{
-			Nickname:  entry.Nickname,
+			Username:  entry.Username,
 			Message:   entry.Message,
 			Timestamp: entry.Timestamp,
 		})

@@ -3,6 +3,7 @@ package main
 import (
 	"log"
 	"time"
+
 	"tuchat/protocol"
 )
 
@@ -18,7 +19,6 @@ func (s *Server) sendToAll(message protocol.Message, except *Client) {
 }
 
 func (s *Server) broadcastMessage(text string, sender *Client) {
-
 	now := time.Now()
 
 	room := sender.Room()
@@ -36,7 +36,6 @@ func (s *Server) broadcastMessage(text string, sender *Client) {
 
 	err = chatlog.Write(LogEntry{
 		Username:  sender.User().Username(),
-		Nickname:  sender.User().Nickname(),
 		Message:   text,
 		Timestamp: now,
 	})
@@ -47,7 +46,6 @@ func (s *Server) broadcastMessage(text string, sender *Client) {
 	room.Broadcast(protocol.Message{
 		Type:      protocol.TypeChat,
 		Username:  sender.User().Username(),
-		Nickname:  sender.User().Nickname(),
 		Message:   text,
 		Timestamp: now,
 	}, nil)

@@ -7,6 +7,7 @@ import (
 	"log"
 	"os"
 	"strings"
+
 	"tuchat/protocol"
 
 	"golang.org/x/crypto/bcrypt"
@@ -178,7 +179,7 @@ func (s *Server) sendWelcome(client *Client) {
 		protocol.Message{
 			Type:          protocol.TypeWelcome,
 			Message:       template,
-			Nickname:      client.User().Nickname(),
+			Username:      client.User().Username(),
 			ServerName:    s.Name(),
 			ServerAddress: s.AdvertiseAddr(),
 		},

@@ -25,7 +25,7 @@ func writeOldLog(t *testing.T, roomName string, messages ...string) {
 
 	for _, message := range messages {
 		err := chatLog.Write(LogEntry{
-			Nickname:  "bob",
+			Username:  "bob",
 			Message:   message,
 			Timestamp: time.Now(),
 		})
@@ -176,7 +176,7 @@ func TestDeleteRoomRemovesOpenLog(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := chatLog.Write(LogEntry{Nickname: "bob", Message: "hi", Timestamp: time.Now()}); err != nil {
+	if err := chatLog.Write(LogEntry{Username: "bob", Message: "hi", Timestamp: time.Now()}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -201,7 +201,7 @@ func TestRenameRoomMovesOpenLog(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := chatLog.Write(LogEntry{Nickname: "bob", Message: "hi", Timestamp: time.Now()}); err != nil {
+	if err := chatLog.Write(LogEntry{Username: "bob", Message: "hi", Timestamp: time.Now()}); err != nil {
 		t.Fatal(err)
 	}
 

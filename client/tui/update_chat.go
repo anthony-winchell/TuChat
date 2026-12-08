@@ -17,19 +17,19 @@ func (m *Model) handleChatMessage(msg serverMsg) {
 		m.addChatEntry(chatEntry{
 			kind:      protocol.TypeChat,
 			timestamp: msg.Timestamp,
-			nickname:  msg.Nickname,
+			name:      msg.Username,
 			text:      msg.Message,
-			self:      msg.Nickname == m.chat.selfNickname,
+			self:      msg.Username == m.chat.selfName,
 		})
 
 	case protocol.TypePM:
 		m.addChatEntry(chatEntry{
 			kind:      protocol.TypePM,
 			timestamp: msg.Timestamp,
-			nickname:  msg.Nickname,
+			name:      msg.Username,
 			target:    msg.Target,
 			text:      msg.Message,
-			self:      msg.Nickname == m.chat.selfNickname,
+			self:      msg.Username == m.chat.selfName,
 		})
 
 	case protocol.TypeSystem:
@@ -56,14 +56,14 @@ func (m *Model) handleChatMessage(msg serverMsg) {
 	case protocol.TypeJoin:
 		m.addChatEntry(chatEntry{
 			kind:      protocol.TypeJoin,
-			nickname:  msg.Nickname,
+			name:      msg.Username,
 			timestamp: msg.Timestamp,
 		})
 
 	case protocol.TypeLeave:
 		m.addChatEntry(chatEntry{
 			kind:      protocol.TypeLeave,
-			nickname:  msg.Nickname,
+			name:      msg.Username,
 			timestamp: msg.Timestamp,
 		})
 	}
@@ -216,12 +216,6 @@ func (m *Model) resetChatInput() tea.Cmd {
 	return m.chat.input.Focus()
 }
 
-func (m Model) handleNickSuccess(msg serverMsg) (tea.Model, tea.Cmd) {
-	m.chat.selfNickname = msg.Nickname
-
-	return m, nil
-}
-
 func (m *Model) addChatEntry(entry chatEntry) {
 	wasAtBottom := m.chat.viewport.AtBottom()
 
@@ -239,7 +233,7 @@ func (m *Model) addChatEntry(entry chatEntry) {
 func renderWelcomeMessage(msg serverMsg) string {
 	return strings.NewReplacer(
 		"{server}", msg.ServerName,
-		"{nickname}", msg.Nickname,
+		"{name}", msg.Username,
 		"{address}", msg.ServerAddress,
 	).Replace(msg.Message)
 }

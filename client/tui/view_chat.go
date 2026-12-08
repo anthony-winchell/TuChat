@@ -73,25 +73,25 @@ func renderEntries(entries []chatEntry, width int) string {
 
 		switch e.kind {
 		case "chat":
-			name := nicknameStyle
+			name := selfNickStyle
 
 			if e.self {
 				name = selfNickStyle
 			}
 
-			nickname := nicknameColumnStyle.Render(
-				name.Render(e.nickname),
+			column := nameColumnStyle.Render(
+				name.Render(e.name),
 			)
 
 			b.WriteString(ts)
-			b.WriteString(nickname)
+			b.WriteString(column)
 			b.WriteString(wrapAnsi(e.text, width, chatIndent))
 			b.WriteString("\n")
 
 		case "pm":
 			label := fmt.Sprintf(
 				"PM %s -> %s",
-				e.nickname,
+				e.name,
 				e.target,
 			)
 
@@ -119,7 +119,7 @@ func renderEntries(entries []chatEntry, width int) string {
 		case "topic":
 			b.WriteString(ts)
 			b.WriteString(systemStyle.Render(
-				wrapAnsi(e.nickname+" changed the topic to: "+e.text, width, tsWidth),
+				wrapAnsi(e.name+" changed the topic to: "+e.text, width, tsWidth),
 			))
 			b.WriteString("\n")
 
@@ -130,14 +130,14 @@ func renderEntries(entries []chatEntry, width int) string {
 		case "join":
 			b.WriteString(ts)
 			b.WriteString(joinLeaveStyle.Render(
-				wrapAnsi(e.nickname+" joined the chat", width, tsWidth),
+				wrapAnsi(e.name+" joined the chat", width, tsWidth),
 			))
 			b.WriteString("\n")
 
 		case "leave":
 			b.WriteString(ts)
 			b.WriteString(joinLeaveStyle.Render(
-				wrapAnsi(e.nickname+" left the chat", width, tsWidth),
+				wrapAnsi(e.name+" left the chat", width, tsWidth),
 			))
 			b.WriteString("\n")
 		}

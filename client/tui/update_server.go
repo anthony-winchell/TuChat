@@ -27,9 +27,6 @@ func (m Model) dispatchServerMessage(msg serverMsg) (tea.Model, tea.Cmd) {
 	case protocol.TypeAuthSuccess:
 		return m.handleAuthSuccess(msg)
 
-	case protocol.TypeNickSuccess:
-		return m.handleNickSuccess(msg)
-
 	case protocol.TypeRoomJoined:
 		return m.handleJoinedRoom()
 
@@ -119,9 +116,9 @@ func (m *Model) handleHistory(msg serverMsg) {
 		m.chat.entries = append(m.chat.entries, chatEntry{
 			kind:      "chat",
 			timestamp: h.Timestamp,
-			nickname:  h.Nickname,
+			name:      h.Username,
 			text:      h.Message,
-			self:      h.Nickname == m.chat.selfNickname,
+			self:      h.Username == m.chat.selfName,
 		})
 	}
 

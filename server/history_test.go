@@ -25,7 +25,7 @@ func TestHistorySendsOneMessage(t *testing.T) {
 
 	for i := range 100 {
 		err := chatLog.Write(LogEntry{
-			Nickname:  "bob",
+			Username:  "bob",
 			Message:   fmt.Sprintf("line %d", i),
 			Timestamp: time.Now(),
 		})
@@ -74,7 +74,7 @@ func TestHistoryDefaultsToTwenty(t *testing.T) {
 
 	for i := range 30 {
 		err := chatLog.Write(LogEntry{
-			Nickname:  "bob",
+			Username:  "bob",
 			Message:   fmt.Sprintf("line %d", i),
 			Timestamp: time.Now(),
 		})

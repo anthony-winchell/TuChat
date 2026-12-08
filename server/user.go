@@ -17,25 +17,6 @@ func (u *User) Username() string {
 	return u.username
 }
 
-func (u *User) Nickname() string {
-	u.mu.RLock()
-	defer u.mu.RUnlock()
-	return u.nickname
-}
-
-func (u *User) SetNickname(nickname string) {
-	u.mu.Lock()
-	defer u.mu.Unlock()
-
-	u.nickname = nickname
-}
-
-func (u *User) SetUsername(username string) {
-	u.mu.Lock()
-	defer u.mu.Unlock()
-	u.username = username
-}
-
 func (u *User) SetPassword(password string) error {
 	u.mu.Lock()
 	defer u.mu.Unlock()
@@ -88,10 +69,6 @@ func (s *Server) RegisterUser(username string, password string) (*User, error) {
 		return nil, err
 	}
 
-	if err := s.nicknameTaken(username, nil); err != nil {
-		return nil, ErrUsernameTaken
-	}
-
 	user, err := NewUser(username, password)
 	if err != nil {
 		return nil, err
@@ -141,52 +118,9 @@ func ValidateUsername(username string) error {
 	return nil
 }
 
-func ValidateNickname(nickname string) error {
-	if nickname == "" {
-		return errors.New("nickname cannot be empty")
-	}
-
-	if len(nickname) < 3 || len(nickname) > 13 {
-		return errors.New("nickname must be between 3 and 13 characters long")
-	}
-
-	if strings.Contains(nickname, ":") {
-		return errors.New("nickname cannot contain ':'")
-	}
-
-	if strings.ContainsAny(nickname, "\r\n\t") {
-		return errors.New("nickname cannot contain whitespace")
-	}
-
-	return nil
-}
-
-func (s *Server) nicknameTaken(nickname string, except *Client) error {
-	var self *User
-	if except != nil {
-		self = except.User()
-	}
-
-	s.mu.RLock()
-	defer s.mu.RUnlock()
-
-	for _, user := range s.users {
-		if user == self {
-			continue
-		}
-
-		if strings.EqualFold(user.Nickname(), nickname) {
-			return errors.New("nickname taken")
-		}
-	}
-
-	return nil
-}
-
 func NewUser(username string, password string) (*User, error) {
 	u := &User{
 		username: strings.ToLower(username),
-		nickname: username,
 	}
 
 	if err := u.SetPassword(password); err != nil {
@@ -196,10 +130,9 @@ func NewUser(username string, password string) (*User, error) {
 	return u, nil
 }
 
-func RestoreUser(username string, nickname string, passwordHash string) *User {
+func RestoreUser(username string, passwordHash string) *User {
 	return &User{
 		username:     strings.ToLower(username),
-		nickname:     nickname,
 		passwordHash: passwordHash,
 	}
 }

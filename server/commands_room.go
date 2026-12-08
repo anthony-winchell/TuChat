@@ -106,7 +106,7 @@ func (s *Server) commandRenameRoom(name string, client *Client) bool {
 
 	room.Broadcast(protocol.Message{
 		Type:      protocol.TypeSystem,
-		Message:   client.User().Nickname() + " renamed the room to " + name,
+		Message:   client.User().Username() + " renamed the room to " + name,
 		Timestamp: time.Now(),
 	}, nil)
 
@@ -186,7 +186,7 @@ func (s *Server) commandSetTopic(client *Client, topic string) bool {
 
 	room.Broadcast(protocol.Message{
 		Type:      protocol.TypeSystem,
-		Message:   client.User().Nickname() + " changed the topic to: " + topic,
+		Message:   client.User().Username() + " changed the topic to: " + topic,
 		Timestamp: time.Now(),
 	}, nil)
 
@@ -220,7 +220,7 @@ func (s *Server) commandAddAdmin(client *Client, targetUsername string) bool {
 
 	room.Broadcast(protocol.Message{
 		Type:      protocol.TypeSystem,
-		Message:   client.User().Nickname() + " made " + target.User().Nickname() + " admin",
+		Message:   client.User().Username() + " made " + target.User().Username() + " admin",
 		Timestamp: time.Now(),
 	}, nil)
 
@@ -253,7 +253,7 @@ func (s *Server) commandRemoveAdmin(client *Client, targetUsername string) bool 
 
 	room.Broadcast(protocol.Message{
 		Type:      protocol.TypeSystem,
-		Message:   target.User().Nickname() + "'s admin status was revoked by " + client.User().Nickname(),
+		Message:   target.User().Username() + "'s admin status was revoked by " + client.User().Username(),
 		Timestamp: time.Now(),
 	}, nil)
 
@@ -281,7 +281,7 @@ func (s *Server) commandSetPassword(client *Client, password string) bool {
 	if err := s.SaveConfig(); err != nil {
 		log.Println("Failed to save config: " + err.Error())
 	}
-	announcement := client.User().Nickname() + " set a password"
+	announcement := client.User().Username() + " set a password"
 	if password == "" {
 		announcement = client.User().Username() + " removed the password"
 	}
@@ -339,11 +339,11 @@ func (s *Server) commandKickUser(client *Client, targetName string) bool {
 	}
 
 	sendSystem(target, "You have been kicked from "+room.Name()+
-		" by "+client.User().Nickname()+". You have been moved to #general")
+		" by "+client.User().Username()+". You have been moved to #general")
 
 	room.Broadcast(protocol.Message{
 		Type:      protocol.TypeSystem,
-		Message:   client.User().Nickname() + " kicked " + target.User().Nickname(),
+		Message:   client.User().Username() + " kicked " + target.User().Username(),
 		Timestamp: time.Now(),
 	}, nil)
 

@@ -31,7 +31,6 @@ const (
 	TypeRoomInfo             = "roominfo"
 	TypeRoomJoined           = "room_joined"
 	TypeJoinPasswordRequired = "join_password_required"
-	TypeNickSuccess          = "nick_success"
 	TypeHistory              = "history"
 )
 
@@ -42,7 +41,6 @@ type Message struct {
 	ServerAddress string `json:"server_address,omitempty"`
 
 	Username string `json:"username,omitempty"`
-	Nickname string `json:"nickname,omitempty"`
 	Password string `json:"password,omitempty"`
 	Target   string `json:"target,omitempty"`
 
@@ -71,13 +69,13 @@ type RoomSummary struct {
 }
 
 type UserSummary struct {
-	Nickname string `json:"nickname"`
+	Username string `json:"username"`
 	Admin    bool   `json:"admin"`
 	Owner    bool   `json:"owner"`
 }
 
 type HistoryEntry struct {
-	Nickname  string    `json:"nickname"`
+	Username  string    `json:"username"`
 	Message   string    `json:"message"`
 	Timestamp time.Time `json:"timestamp"`
 }

@@ -172,8 +172,6 @@ func TestRoomCommandsWithoutRoomDontPanic(t *testing.T) {
 		{"/setpassword secret", true},
 		{"/addadmin bob", true},
 		{"/removeadmin bob", true},
-		// Changing your nickname doesn't need a room, so it may succeed.
-		{"/nick Alicia", false},
 	}
 
 	for _, tt := range tests {

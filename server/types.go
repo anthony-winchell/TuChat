@@ -31,7 +31,6 @@ type Client struct {
 type User struct {
 	mu           sync.RWMutex
 	username     string
-	nickname     string
 	passwordHash string
 }
 
@@ -89,7 +88,6 @@ type Config struct {
 
 type UserConfig struct {
 	Username     string `json:"username"`
-	Nickname     string `json:"nickname"`
 	PasswordHash string `json:"password_hash"`
 }
 
