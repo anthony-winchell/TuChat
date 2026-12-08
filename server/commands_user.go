@@ -58,18 +58,18 @@ func (s *Server) commandNick(client *Client, args []string) bool {
 
 func (s *Server) commandPM(client *Client, args []string) bool {
 	if len(args) < 2 {
-		sendError(client, "Usage: /pm <nickname> <message>")
+		sendError(client, "Usage: /pm <name> <message>")
 		return false
 	}
 
 	now := time.Now()
 
-	targetNickname := args[0]
+	targetName := args[0]
 
-	receiver := s.findClientByNickname(targetNickname)
+	receiver := s.findClient(targetName)
 
 	if receiver == nil {
-		sendError(client, "User not found: "+targetNickname)
+		sendError(client, "User not found: "+targetName)
 		return false
 	}
 

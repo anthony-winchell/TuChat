@@ -295,16 +295,16 @@ func (s *Server) commandSetPassword(client *Client, password string) bool {
 	return false
 }
 
-func (s *Server) commandKickUser(client *Client, targetNickname string) bool {
+func (s *Server) commandKickUser(client *Client, targetName string) bool {
 	room, ok := requireRoom(client)
 	if !ok {
 		return false
 	}
 
-	target := room.FindByNickname(targetNickname)
+	target := room.FindByName(targetName)
 
 	if target == nil {
-		sendError(client, "User not found: "+targetNickname)
+		sendError(client, "User not found: "+targetName)
 		return false
 	}
 

@@ -193,16 +193,3 @@ func (s *Server) findClient(username string) *Client {
 
 	return s.clients[strings.ToLower(username)]
 }
-
-func (s *Server) findClientByNickname(nickname string) *Client {
-	s.mu.RLock()
-	defer s.mu.RUnlock()
-
-	for _, client := range s.clients {
-		if strings.EqualFold(client.User().Nickname(), nickname) {
-			return client
-		}
-	}
-
-	return nil
-}

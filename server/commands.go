@@ -107,7 +107,7 @@ func (s *Server) InitializeCommands() {
 			Handler: func(s *Server, c *Client, args []string) bool {
 				return s.commandPM(c, args)
 			},
-			Usage: "/pm <nickname> <message>",
+			Usage: "/pm <name> <message>",
 		},
 
 		"/join": {
@@ -187,22 +187,6 @@ func (s *Server) InitializeCommands() {
 			Usage: "/history [positive number] (default: 20)",
 		},
 
-		"/nick": {
-			Description: "Change your nickname",
-			Handler: func(s *Server, c *Client, args []string) bool {
-				if !requireArgs(c, args, 1, "/nick <nickname>") {
-					return false
-				}
-
-				if len(args) > 1 {
-					sendError(c, "Nickname cannot contain spaces")
-					return false
-				}
-
-				return s.commandNick(c, args)
-			},
-			Usage: "/nick <nickname>",
-		},
 		"/serverinfo": {
 			Description: "Lists basic server information",
 			Handler: func(s *Server, c *Client, args []string) bool {

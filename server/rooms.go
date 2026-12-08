@@ -221,17 +221,12 @@ func (r *Room) Users() []*Client {
 	return clients
 }
 
-func (r *Room) FindByNickname(nickname string) *Client {
+// FindByName returns the client in this room with the given name, ignoring case.
+func (r *Room) FindByName(name string) *Client {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 
-	for _, client := range r.clients {
-		if client.User().Nickname() == nickname {
-			return client
-		}
-	}
-
-	return nil
+	return r.clients[strings.ToLower(name)]
 }
 
 func (r *Room) Broadcast(msg protocol.Message, sender *Client) {
