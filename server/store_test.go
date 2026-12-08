@@ -16,7 +16,7 @@ import (
 //
 // The API these tests expect:
 //
-//	func openStore(path string) (*Store, error) // opens or creates the file, creates the tables
+//	func openStore(path string) (*Store, error) // opens or creates the file, runs the goose migrations (schema_test.go)
 //	func (st *Store) Close() error
 //
 // The tests don't look at the tables themselves, so the schema is up to you.
