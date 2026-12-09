@@ -73,7 +73,6 @@ func main() {
 		listener:  listener,
 		store:     store,
 		clients:   make(map[string]*Client),
-		users:     make(map[string]*User),
 		conns:     make(map[net.Conn]struct{}),
 		chatLogs:  make(map[string]*ChatLog),
 		rooms:     make(map[string]*Room),
@@ -125,11 +124,6 @@ func main() {
 			}
 		}
 
-	}
-
-	if err := server.loadUsers(); err != nil {
-		log.Println(err)
-		return
 	}
 
 	log.Println("Starting Server... ")

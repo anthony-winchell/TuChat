@@ -10,57 +10,24 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
+func (u *User) ID() int64 {
+	return u.id
+}
+
 func (u *User) Username() string {
-	u.mu.RLock()
-	defer u.mu.RUnlock()
 	return u.username
 }
 
-func (u *User) SetPassword(password string) error {
-	u.mu.Lock()
-	defer u.mu.Unlock()
-	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
-	if err != nil {
-		return err
-	}
-	u.passwordHash = string(hash)
-	return nil
-}
-
 func (u *User) PasswordHash() string {
-	u.mu.RLock()
-	defer u.mu.RUnlock()
 	return u.passwordHash
 }
 
 func (u *User) CheckPassword(password string) error {
-	u.mu.RLock()
-	defer u.mu.RUnlock()
 	return bcrypt.CompareHashAndPassword([]byte(u.passwordHash), []byte(password))
 }
 
-func (s *Server) AddUser(user *User) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	if _, exists := s.users[user.Username()]; exists {
-		return ErrUsernameTaken
-	}
-
-	s.users[user.Username()] = user
-
-	return nil
-}
-
 func (s *Server) FindUser(username string) (*User, error) {
-	s.mu.RLock()
-	defer s.mu.RUnlock()
-	username = strings.ToLower(username)
-
-	if _, exists := s.users[username]; !exists {
-		return nil, ErrUserNotFound
-	}
-	return s.users[username], nil
+	return s.store.UserByName(strings.ToLower(username))
 }
 
 func (s *Server) RegisterUser(username string, password string) (*User, error) {
@@ -73,43 +40,22 @@ func (s *Server) RegisterUser(username string, password string) (*User, error) {
 		return nil, err
 	}
 
-	if err := s.AddUser(user); err != nil {
-		return nil, err
-	}
-
-	if err := s.store.AddUser(user.Username(), user.PasswordHash()); err != nil {
-		s.removeUser(user.Username())
-		return nil, err
-	}
-
-	return user, nil
-}
-
-func (s *Server) removeUser(username string) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	delete(s.users, username)
-}
-
-func (s *Server) loadUsers() error {
-	users, err := s.store.Users()
+	id, err := s.store.CreateUser(user.username, user.passwordHash)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
-	for _, user := range users {
-		if err := s.AddUser(user); err != nil {
-			return err
-		}
-	}
-	return nil
+	user.id = id
+	return user, nil
 }
 
 func (s *Server) AuthenticateUser(username string, password string) (*User, error) {
 	user, err := s.FindUser(username)
-	if err != nil {
+	if errors.Is(err, ErrUserNotFound) {
 		return nil, errors.New(protocol.AuthInvalidCredentials)
+	}
+	if err != nil {
+		return nil, err
 	}
 
 	if err := user.CheckPassword(password); err != nil {
@@ -140,20 +86,21 @@ func ValidateUsername(username string) error {
 }
 
 func NewUser(username string, password string) (*User, error) {
-	u := &User{
-		username: strings.ToLower(username),
-	}
-
-	if err := u.SetPassword(password); err != nil {
+	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+	if err != nil {
 		return nil, err
 	}
 
-	return u, nil
-}
-
-func RestoreUser(username string, passwordHash string) *User {
 	return &User{
 		username:     strings.ToLower(username),
+		passwordHash: string(hash),
+	}, nil
+}
+
+func RestoreUser(id int64, username string, passwordHash string) *User {
+	return &User{
+		id:           id,
+		username:     username,
 		passwordHash: passwordHash,
 	}
 }

@@ -5,7 +5,7 @@ import "testing"
 // Helpers shared by several test files.
 
 // onlineClient registers a user and connects them the way registerClient does:
-// the client's user is the same *User that's stored in s.users.
+// the client's user is the one RegisterUser saved, with its database id.
 func onlineClient(t *testing.T, s *Server, room *Room, username string) *Client {
 	t.Helper()
 

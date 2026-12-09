@@ -29,7 +29,7 @@ type Client struct {
 }
 
 type User struct {
-	mu           sync.RWMutex
+	id           int64
 	username     string
 	passwordHash string
 }
@@ -64,8 +64,6 @@ type Server struct {
 
 	clients map[string]*Client
 	conns   map[net.Conn]struct{}
-
-	users map[string]*User
 
 	rooms map[string]*Room
 

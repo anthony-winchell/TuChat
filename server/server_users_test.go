@@ -17,7 +17,6 @@ func newTestServer() *Server {
 	return &Server{
 		store:    store,
 		clients:  make(map[string]*Client),
-		users:    make(map[string]*User),
 		rooms:    make(map[string]*Room),
 		conns:    make(map[net.Conn]struct{}),
 		chatLogs: make(map[string]*ChatLog),
@@ -25,64 +24,10 @@ func newTestServer() *Server {
 	}
 }
 
-func TestServerAddUser(t *testing.T) {
-	server := newTestServer()
-
-	user, err := NewUser("anthony", "password")
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	if err := server.AddUser(user); err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-
-	found, err := server.FindUser("anthony")
-	if err != nil {
-		t.Fatalf("unexpected error finding user: %v", err)
-	}
-
-	if found != user {
-		t.Fatal("expected server to return the same user")
-	}
-}
-
-func TestServerAddDuplicateUser(t *testing.T) {
-	server := newTestServer()
-
-	first, err := NewUser("anthony", "password")
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	second, err := NewUser("anthony", "different")
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	if err := server.AddUser(first); err != nil {
-		t.Fatal(err)
-	}
-
-	err = server.AddUser(second)
-
-	if !errors.Is(err, ErrUsernameTaken) {
-		t.Fatalf(
-			"expected ErrUsernameTaken, got %v",
-			err,
-		)
-	}
-}
-
 func TestServerFindUser(t *testing.T) {
 	server := newTestServer()
 
-	user, err := NewUser("anthony", "password")
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	if err := server.AddUser(user); err != nil {
+	if _, err := server.RegisterUser("anthony", "password"); err != nil {
 		t.Fatal(err)
 	}
 
@@ -197,8 +142,8 @@ func TestServerRegisterUser(t *testing.T) {
 		t.Fatalf("expected registered user to be stored: %v", err)
 	}
 
-	if found != user {
-		t.Fatal("expected stored user to be the registered user")
+	if found.ID() != user.ID() {
+		t.Fatalf("expected stored user id %d, got %d", user.ID(), found.ID())
 	}
 }
 

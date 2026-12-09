@@ -50,42 +50,6 @@ func TestUserPassword(t *testing.T) {
 	}
 }
 
-func TestSetUserPassword(t *testing.T) {
-	user, err := NewUser("anthony", "password")
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-
-	oldHash := user.PasswordHash()
-
-	if err := user.SetPassword("newpassword"); err != nil {
-		t.Fatal("expected password to be valid")
-	}
-
-	newHash := user.PasswordHash()
-
-	if newHash == oldHash {
-		t.Fatal("expected password hash to be updated")
-	}
-
-	if newHash == "newpassword" {
-		t.Fatal("expected password hash to not be stored as plaintext")
-	}
-
-	if newHash == "" {
-		t.Fatal("expected password hash to not be empty")
-	}
-
-	if err := user.CheckPassword("newpassword"); err != nil {
-		t.Fatalf("expected password to be valid: %v", err)
-	}
-
-	if err := user.CheckPassword("password"); err == nil {
-		t.Fatal("expected password to be invalid")
-	}
-
-}
-
 func TestUserPasswordHash(t *testing.T) {
 	user, err := NewUser("anthony", "password")
 	if err != nil {

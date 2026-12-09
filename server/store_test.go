@@ -9,6 +9,8 @@ import (
 	"strings"
 	"sync"
 	"testing"
+
+	"tuchat/protocol"
 )
 
 // SQLite, step s1: a Store type that owns the database. Nothing is stored in it
@@ -90,19 +92,21 @@ func TestOpenStoreFailsForAFileThatIsNotADatabase(t *testing.T) {
 	}
 }
 
-// SQLite, step s2: users live in the store. RegisterUser saves the new user to
-// the database, and on start the server loads users from it with loadUsers.
-// config.json keeps rooms and settings until later steps, but no users.
+// SQLite, step d2: users live only in the store. There is no copy in memory:
+// Server.users, AddUser, loadUsers and usersSnapshot are gone, and every lookup
+// is a query. The database's UNIQUE on username is the only duplicate check.
 //
-// The API these tests expect, on top of s1:
+// The API these tests expect, on top of s1 and d1:
 //
-//	s.store                   // the Server's *Store; newTestServer gives each test server one in memory
-//	func (s *Server) loadUsers() error
+//	s.store                                                    // the Server's *Store; newTestServer gives each test server one in memory
+//	func (st *Store) CreateUser(username, passwordHash string) (int64, error) // new row's id; a UNIQUE violation is ErrUsernameTaken
+//	func (st *Store) UserByName(username string) (*User, error)              // ErrUserNotFound when there is no row
+//	func (u *User) ID() int64
 //
-// How the Store saves and reads users is up to you.
+// Store methods take the name already lowercased; the Server lowercases it.
 
 // useStoreFile switches a test server to a database file, so a server
-// restarted on the same file can load what this one saved.
+// restarted on the same file sees what this one saved.
 func useStoreFile(t *testing.T, s *Server, path string) {
 	t.Helper()
 
@@ -111,8 +115,8 @@ func useStoreFile(t *testing.T, s *Server, path string) {
 }
 
 // restartTestServer starts a new server on the database file, the way main
-// does: rooms and settings from config.json if there is one, users from the
-// store.
+// does. Rooms and settings still come from config.json until d3; users need
+// no loading at all.
 func restartTestServer(t *testing.T, path string) *Server {
 	t.Helper()
 
@@ -122,10 +126,181 @@ func restartTestServer(t *testing.T, path string) *Server {
 	if err := s.loadConfig(); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		t.Fatalf("loadConfig: %v", err)
 	}
-	if err := s.loadUsers(); err != nil {
-		t.Fatalf("loadUsers: %v", err)
-	}
 	return s
+}
+
+// --- Store ---
+
+func TestCreateUserReturnsTheRowID(t *testing.T) {
+	st := openTestStore(t, ":memory:")
+
+	id, err := st.CreateUser("alice", "hash")
+	if err != nil {
+		t.Fatalf("CreateUser: %v", err)
+	}
+
+	var name string
+	if err := st.db.QueryRow(`SELECT username FROM users WHERE id = ?`, id).Scan(&name); err != nil {
+		t.Fatalf("expected a row with id %d: %v", id, err)
+	}
+	if name != "alice" {
+		t.Errorf("expected alice at id %d, got %q", id, name)
+	}
+}
+
+func TestCreateUserGivesEachUserItsOwnID(t *testing.T) {
+	st := openTestStore(t, ":memory:")
+
+	first, err := st.CreateUser("alice", "hash")
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := st.CreateUser("bob", "hash")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if first == 0 || second == 0 || first == second {
+		t.Errorf("expected two different nonzero ids, got %d and %d", first, second)
+	}
+}
+
+func TestCreateUserTakenNameIsErrUsernameTaken(t *testing.T) {
+	st := openTestStore(t, ":memory:")
+
+	if _, err := st.CreateUser("alice", "hash"); err != nil {
+		t.Fatal(err)
+	}
+
+	_, err := st.CreateUser("alice", "other")
+	if !errors.Is(err, ErrUsernameTaken) {
+		t.Errorf("expected ErrUsernameTaken, got %v", err)
+	}
+}
+
+// Only a UNIQUE violation means "taken". Any other failure (here the CHECK
+// that names are lowercase) must not be reported as a taken name.
+func TestCreateUserOtherFailuresAreNotErrUsernameTaken(t *testing.T) {
+	st := openTestStore(t, ":memory:")
+
+	_, err := st.CreateUser("Alice", "hash")
+	if err == nil {
+		t.Fatal("expected the lowercase CHECK to refuse Alice")
+	}
+	if errors.Is(err, ErrUsernameTaken) {
+		t.Errorf("expected a CHECK failure, not ErrUsernameTaken: %v", err)
+	}
+}
+
+func TestUserByNameReturnsTheSavedUser(t *testing.T) {
+	st := openTestStore(t, ":memory:")
+	saved, err := NewUser("alice", "password")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	id, err := st.CreateUser(saved.Username(), saved.PasswordHash())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	user, err := st.UserByName("alice")
+	if err != nil {
+		t.Fatalf("UserByName: %v", err)
+	}
+	if user.ID() != id {
+		t.Errorf("expected id %d, got %d", id, user.ID())
+	}
+	if user.Username() != "alice" {
+		t.Errorf("expected alice, got %q", user.Username())
+	}
+	if err := user.CheckPassword("password"); err != nil {
+		t.Errorf("expected the saved password to check: %v", err)
+	}
+}
+
+func TestUserByNameMissingIsErrUserNotFound(t *testing.T) {
+	st := openTestStore(t, ":memory:")
+
+	_, err := st.UserByName("ghost")
+	if !errors.Is(err, ErrUserNotFound) {
+		t.Errorf("expected ErrUserNotFound, got %v", err)
+	}
+}
+
+// A closed or broken database is not "no such user".
+func TestUserByNameDatabaseErrorIsNotErrUserNotFound(t *testing.T) {
+	st, err := openStore(":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	st.Close()
+
+	_, err = st.UserByName("alice")
+	if err == nil {
+		t.Fatal("expected an error from a closed database")
+	}
+	if errors.Is(err, ErrUserNotFound) {
+		t.Errorf("expected a database error, not ErrUserNotFound: %v", err)
+	}
+}
+
+// --- Server ---
+
+// Proves there's no copy in memory: a row added straight to the database is
+// found without any loading step.
+func TestFindUserReadsTheDatabase(t *testing.T) {
+	s := newTestServer()
+
+	id, err := s.store.CreateUser("alice", "hash")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	user, err := s.FindUser("Alice")
+	if err != nil {
+		t.Fatalf("expected FindUser to see a row added to the database: %v", err)
+	}
+	if user.ID() != id {
+		t.Errorf("expected id %d, got %d", id, user.ID())
+	}
+}
+
+func TestRegisterUserReturnsTheSavedID(t *testing.T) {
+	s := newTestServer()
+
+	user, err := s.RegisterUser("Alice", "password")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if user.ID() == 0 {
+		t.Fatal("expected the registered user to have its database id")
+	}
+
+	found, err := s.FindUser("alice")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if found.ID() != user.ID() {
+		t.Errorf("expected FindUser to return id %d, got %d", user.ID(), found.ID())
+	}
+}
+
+func TestAuthenticateUserReturnsTheSavedID(t *testing.T) {
+	s := newTestServer()
+
+	registered, err := s.RegisterUser("alice", "password")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	user, err := s.AuthenticateUser("ALICE", "password")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if user.ID() != registered.ID() {
+		t.Errorf("expected id %d, got %d", registered.ID(), user.ID())
+	}
 }
 
 func TestRegisteredUserSurvivesRestart(t *testing.T) {
@@ -133,7 +308,8 @@ func TestRegisteredUserSurvivesRestart(t *testing.T) {
 	s := newTestServer()
 	useStoreFile(t, s, path)
 
-	if _, err := s.RegisterUser("Alice", "password"); err != nil {
+	registered, err := s.RegisterUser("Alice", "password")
+	if err != nil {
 		t.Fatal(err)
 	}
 
@@ -145,6 +321,9 @@ func TestRegisteredUserSurvivesRestart(t *testing.T) {
 	}
 	if user.Username() != "alice" {
 		t.Errorf("expected alice, got %q", user.Username())
+	}
+	if user.ID() != registered.ID() {
+		t.Errorf("expected alice to keep id %d, got %d", registered.ID(), user.ID())
 	}
 	if _, err := restarted.AuthenticateUser("alice", "wrong"); err == nil {
 		t.Error("expected the wrong password to fail after a restart")
@@ -170,18 +349,35 @@ func TestNameStaysTakenAfterRestart(t *testing.T) {
 	}
 }
 
-// Before, a failed save was only logged: the user could chat, then their
-// account was gone after a restart. Now registering fails, and the name stays
-// free.
+// A failed save is a failed registration, and the name stays free.
 func TestRegisterFailsWhenTheUserCannotBeSaved(t *testing.T) {
 	s := newTestServer()
 	s.store.Close()
 
-	if _, err := s.RegisterUser("alice", "password"); err == nil {
+	_, err := s.RegisterUser("alice", "password")
+	if err == nil {
 		t.Fatal("expected an error when the database is closed")
 	}
-	if _, err := s.FindUser("alice"); err == nil {
-		t.Error("expected alice not to be registered")
+	if errors.Is(err, ErrUsernameTaken) {
+		t.Error("a closed database is not a taken name")
+	}
+}
+
+// A broken database must not look like a mistyped password, or the owner
+// would never find out the server can't read its users.
+func TestAuthenticateUserDatabaseErrorIsNotInvalidCredentials(t *testing.T) {
+	s := newTestServer()
+	if _, err := s.RegisterUser("alice", "password"); err != nil {
+		t.Fatal(err)
+	}
+	s.store.Close()
+
+	_, err := s.AuthenticateUser("alice", "password")
+	if err == nil {
+		t.Fatal("expected an error when the database is closed")
+	}
+	if err.Error() == protocol.AuthInvalidCredentials {
+		t.Errorf("expected a database error, got %q", err)
 	}
 }
 
@@ -217,6 +413,43 @@ func TestConcurrentRegistrationsAreAllSaved(t *testing.T) {
 	}
 }
 
+// Two people pick the same name at the same moment. With no check-then-insert
+// in Go, the database's UNIQUE decides: exactly one wins, the rest are told
+// the name is taken.
+func TestConcurrentRegistrationsOfOneNameHaveOneWinner(t *testing.T) {
+	s := newTestServer()
+
+	const count = 10
+	var wg sync.WaitGroup
+	errs := make(chan error, count)
+	for i := range count {
+		wg.Go(func() {
+			name := "alice"
+			if i%2 == 1 {
+				name = "ALICE"
+			}
+			_, err := s.RegisterUser(name, "password")
+			errs <- err
+		})
+	}
+	wg.Wait()
+	close(errs)
+
+	wins := 0
+	for err := range errs {
+		switch {
+		case err == nil:
+			wins++
+		case errors.Is(err, ErrUsernameTaken):
+		default:
+			t.Errorf("expected nil or ErrUsernameTaken, got %v", err)
+		}
+	}
+	if wins != 1 {
+		t.Errorf("expected exactly one registration to win, got %d", wins)
+	}
+}
+
 func TestConfigJSONHasNoUsers(t *testing.T) {
 	t.Chdir(t.TempDir())
 	s := newTestServer()
@@ -234,17 +467,5 @@ func TestConfigJSONHasNoUsers(t *testing.T) {
 	}
 	if strings.Contains(string(data), "alice") {
 		t.Errorf("expected no users in config.json, got:\n%s", data)
-	}
-}
-
-// Every server start after the first loads users; the first start has none.
-func TestLoadUsersWithAnEmptyDatabase(t *testing.T) {
-	s := newTestServer()
-
-	if err := s.loadUsers(); err != nil {
-		t.Fatalf("loadUsers: %v", err)
-	}
-	if len(s.usersSnapshot()) != 0 {
-		t.Errorf("expected no users, got %d", len(s.usersSnapshot()))
 	}
 }
