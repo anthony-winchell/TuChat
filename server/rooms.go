@@ -13,7 +13,13 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
-var ErrAlreadyInRoom = errors.New("already in room")
+var (
+	ErrAlreadyInRoom = errors.New("already in room")
+	ErrRoomNotFound  = errors.New("room not found")
+	ErrRoomExists    = errors.New("room already exists")
+	ErrAlreadyAdmin  = errors.New("user is already an admin")
+	ErrNotAdmin      = errors.New("user is not admin")
+)
 
 func (s *Server) JoinRoom(client *Client, roomName string, password string) error {
 	room, newRoom, err := s.FindOrCreateRoom(roomName)
@@ -445,6 +451,18 @@ func (r *Room) HasPassword() bool {
 	defer r.mu.RUnlock()
 
 	return r.password != ""
+}
+
+func (r *RoomInfo) HasPassword() bool {
+	return r.PasswordHash != ""
+}
+
+func (r *RoomInfo) CheckPassword(password string) bool {
+	if r.PasswordHash == "" {
+		return true
+	}
+
+	return bcrypt.CompareHashAndPassword([]byte(r.PasswordHash), []byte(password)) == nil
 }
 
 func (r *Room) CheckPassword(password string) bool {

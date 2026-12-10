@@ -224,6 +224,7 @@ func TestSchemaRefusesBadRows(t *testing.T) {
 		{"duplicate username", `INSERT INTO users (username, password_hash, created_at) VALUES ('owner', 'hash', 0)`},
 		{"user without a password hash", `INSERT INTO users (username, created_at) VALUES ('bob', 0)`},
 		{"duplicate room name", `INSERT INTO rooms (name, created_at) VALUES ('lounge', 0)`},
+		{"uppercase room name", `INSERT INTO rooms (name, created_at) VALUES ('Lounge2', 0)`},
 		{"duplicate admin row", `INSERT INTO room_admins (room_id, user_id) VALUES (1, 1), (1, 1)`},
 	}
 	for _, tc := range refused {

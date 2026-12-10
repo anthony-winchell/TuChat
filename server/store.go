@@ -81,8 +81,7 @@ func (st *Store) CreateUser(username, passwordHash string) (int64, error) {
 		username, passwordHash,
 	)
 	if err != nil {
-		var sqliteErr *sqlite.Error
-		if errors.As(err, &sqliteErr) && sqliteErr.Code() == sqlite3.SQLITE_CONSTRAINT_UNIQUE {
+		if isConstraint(err, sqlite3.SQLITE_CONSTRAINT_UNIQUE) {
 			return 0, ErrUsernameTaken
 		}
 		return 0, err
@@ -110,6 +109,172 @@ func (st *Store) UserByName(username string) (*User, error) {
 	}
 
 	return RestoreUser(id, name, hash), nil
+}
+
+// CreateRoom saves a new room and returns its id.
+func (st *Store) CreateRoom(name string, ownerID int64, passwordHash string) (int64, error) {
+	result, err := st.db.Exec(`INSERT INTO rooms (name, owner_id, password_hash, created_at) VALUES (?, ?, nullif(?, ''), unixepoch())`, name, ownerID, passwordHash)
+	if err != nil {
+		if isConstraint(err, sqlite3.SQLITE_CONSTRAINT_UNIQUE) {
+			return 0, ErrRoomExists
+		}
+		return 0, err
+	}
+	return result.LastInsertId()
+}
+
+// roomColumns turns NULLs into Go zero values, so RoomInfo needs no sql.Null types
+const roomColumns = `id, name, topic, COALESCE(password_hash, ''), COALESCE(owner_id, 0)`
+
+func (st *Store) RoomByName(name string) (*RoomInfo, error) {
+	return scanRoom(st.db.QueryRow(`SELECT `+roomColumns+` FROM rooms WHERE name = ?`, name))
+}
+
+func (st *Store) RoomByID(id int64) (*RoomInfo, error) {
+	return scanRoom(st.db.QueryRow(`SELECT `+roomColumns+` FROM rooms WHERE id = ?`, id))
+}
+
+// Rooms returns all rooms
+func (st *Store) Rooms() ([]RoomInfo, error) {
+	rows, err := st.db.Query(`SELECT ` + roomColumns + ` FROM rooms ORDER BY name`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var rooms []RoomInfo
+	for rows.Next() {
+		room, err := scanRoom(rows)
+		if err != nil {
+			return nil, err
+		}
+		rooms = append(rooms, *room)
+	}
+
+	return rooms, rows.Err()
+}
+
+func (st *Store) RenameRoom(id int64, name string) error {
+	result, err := st.db.Exec(`UPDATE rooms SET name = ? WHERE id = ?`, name, id)
+	if isConstraint(err, sqlite3.SQLITE_CONSTRAINT_UNIQUE) {
+		return ErrRoomExists
+	}
+
+	return roomChanged(result, err)
+}
+
+func (st *Store) DeleteRoom(id int64) error {
+	return roomChanged(st.db.Exec(`DELETE FROM rooms WHERE id = ?`, id))
+}
+
+func (st *Store) SetRoomTopic(id int64, topic string) error {
+	return roomChanged(st.db.Exec(`UPDATE rooms SET topic = ? WHERE id = ?`, topic, id))
+}
+
+func (st *Store) SetRoomPassword(id int64, passwordHash string) error {
+	return roomChanged(st.db.Exec(`UPDATE rooms SET password_hash = nullif(?, '') WHERE id = ?`, passwordHash, id))
+}
+
+func (st *Store) AddRoomAdmin(roomID, userID int64) error {
+	_, err := st.db.Exec(`INSERT INTO room_admins (room_id, user_id) VALUES (?, ?)`, roomID, userID)
+	if isConstraint(err, sqlite3.SQLITE_CONSTRAINT_PRIMARYKEY) {
+		return ErrAlreadyAdmin
+	}
+
+	return err
+}
+
+func (st *Store) RemoveRoomAdmin(roomID, userID int64) error {
+	result, err := st.db.Exec(`DELETE FROM room_admins WHERE room_id = ? AND user_id = ?`, roomID, userID)
+	if err != nil {
+		return err
+	}
+
+	n, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+
+	if n == 0 {
+		return ErrNotAdmin
+	}
+
+	return nil
+}
+
+func (st *Store) RoomAdmins(roomID int64) ([]string, error) {
+	rows, err := st.db.Query(
+		`SELECT users.username 
+						FROM room_admins JOIN users ON users.id = room_admins.user_id
+						WHERE room_admins.room_id = ? 
+						ORDER BY users.username`, roomID,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var names []string
+	for rows.Next() {
+		var name string
+		if err := rows.Scan(&name); err != nil {
+			return nil, err
+		}
+		names = append(names, name)
+	}
+	return names, rows.Err()
+}
+
+func (st *Store) IsRoomAdmin(roomID, userID int64) (bool, error) {
+	var isAdmin bool
+	err := st.db.QueryRow(
+		`SELECT EXISTS (SELECT 1 FROM rooms WHERE id = ?1 AND owner_id = ?2)
+						OR EXISTS (SELECT 1 FROM room_admins WHERE room_id = ?1 AND user_id = ?2)`, roomID, userID,
+	).Scan(&isAdmin)
+	return isAdmin, err
+}
+
+// scanner is anything with a Scan method: *sql.Row and *sql.Rows both qualify
+type scanner interface {
+	Scan(des ...any) error
+}
+
+func scanRoom(row scanner) (*RoomInfo, error) {
+	var r RoomInfo
+	err := row.Scan(&r.ID, &r.Name, &r.Topic, &r.PasswordHash, &r.OwnerID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, ErrRoomNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+
+	return &r, nil
+}
+
+// roomChanged checks the result of an UPDATE or DELETE on one room:
+// no row changed means the room isn't there
+func roomChanged(result sql.Result, err error) error {
+	if err != nil {
+		return err
+	}
+
+	n, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+
+	if n == 0 {
+		return ErrRoomNotFound
+	}
+
+	return nil
+}
+
+// isConstraint reports whether err is the SQLite constraint failure code.
+func isConstraint(err error, code int) bool {
+	var sqliteErr *sqlite.Error
+	return errors.As(err, &sqliteErr) && sqliteErr.Code() == code
 }
 
 func (st *Store) Close() error {

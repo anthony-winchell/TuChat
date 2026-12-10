@@ -34,6 +34,16 @@ type User struct {
 	passwordHash string
 }
 
+// RoomInfo is a room's saved row. Like User, its plain data read from the
+// store when needed; Room is the live part (who's in it right now).
+type RoomInfo struct {
+	ID           int64
+	Name         string
+	Topic        string
+	PasswordHash string // "" when the room has no password
+	OwnerID      int64  // 0 for general
+}
+
 type Room struct {
 	mu sync.RWMutex
 

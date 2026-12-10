@@ -1,14 +1,14 @@
 -- +goose Up
 CREATE TABLE users (
-    id            INTEGER PRIMARY KEY,
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
     username      TEXT    NOT NULL UNIQUE CHECK (username = lower(username)),
     password_hash TEXT    NOT NULL,
     created_at    INTEGER NOT NULL
 );
 
 CREATE TABLE rooms (
-    id            INTEGER PRIMARY KEY,
-    name          TEXT    NOT NULL UNIQUE,
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    name          TEXT    NOT NULL UNIQUE CHECK(name = lower(name)),
     topic         TEXT    NOT NULL DEFAULT '',
     password_hash TEXT,
     owner_id      INTEGER REFERENCES users (id) ON DELETE SET NULL,
